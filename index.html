@@ -14,6 +14,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Steward Line">
 <meta name="application-name" content="Steward Line">
+<script>
+// Capture Android's native install prompt immediately before anything else loads
+window.__deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", function(e) {
+  e.preventDefault();
+  window.__deferredInstallPrompt = e;
+});
+</script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box}
 *,*:before,*:after{box-sizing:border-box}
@@ -203,7 +211,7 @@ main{padding:16px}
 <div class="install" id="install">
 <div class="install-card">
 <h2>Install Steward Line App on this phone.</h2>
-<p class="help" id="installHelp" hidden>Tap the Chrome menu, then Install app or Add to Home screen.</p>
+<p class="help" id="installHelp" hidden>Tap the Chrome menu (⋮) in the top right, then tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
 <button class="btn" id="installNow" type="button">Accept</button>
 <button class="later" id="installLater" type="button">Not now</button>
 </div>
@@ -222,4 +230,421 @@ const DATA = {
     {"id": "matiz", "name": "Matiz Shore House", "aka": "", "accountNumber": "S7254", "address": "100 Brighton Ave", "county": "Monmouth", "town": "Long Branch", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
     {"id": "krauszers", "name": "Krauszer's Food & Liquor", "aka": "", "accountNumber": "O6210", "address": "200 North Broadway", "county": "Middlesex", "town": "South Amboy", "closed": false, "repaired": false, "notes": ["Do not stack on the platform in the basement."]},
     {"id": "garys-bernardsville", "name": "Gary's Wine & Marketplace", "aka": "", "accountNumber": "C3115", "address": "100 Morristown Rd", "county": "Somerset", "town": "Bernardsville", "closed": false, "repaired": false, "notes": ["Delivery instructions received from account:\n\"One hand truck is to enter the building at a time. The next hand truck can't enter the building until the last hand truck is put away. This includes the shelf, bulk storage and fridge.\"\nThe customer was notified we'll not be able to adhere to these specific delivery instructions."]},
-    {"id": "la-famosa", "name": "La Famosa Bar", "aka": "", "accountNumber": "C
+    {"id": "la-famosa", "name": "La Famosa Bar", "aka": "", "accountNumber": "C7910", "address": "117 Remsen Ave", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["October 15, 2026\nDo not go into the basement."]},
+    {"id": "our-house", "name": "Our House Restaurant", "aka": "", "accountNumber": "O8280", "address": "420 Adelphia Rd", "county": "Monmouth", "town": "Farmingdale", "closed": false, "repaired": false, "notes": ["Repaired.\nDecember 8, 2026"], "waiting": false},
+    {"id": "moores-tavern", "name": "Moore's Tavern & Sports Bar", "aka": "", "accountNumber": "M7124", "address": "402 W Main St", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["November 8, 2026\nDeliveries will be left at bottom of ramp."]},
+    {"id": "parkway-liquors", "name": "Parkway Liquor Store", "aka": "", "accountNumber": "P1998", "address": "971 Memorial Pkwy", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["DO NOT stack on shelves."]},
+    {"id": "the-cabin", "name": "The Cabin Restaurant", "aka": "", "accountNumber": "C0175", "address": "984 Route 33", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["Repaired.\nNovember 18, 2026"]},
+    {"id": "cancun-bar", "name": "Cancun Bar", "aka": "", "accountNumber": "D9184", "address": "120 French St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into the basement."]},
+    {"id": "majestic-lanes", "name": "Majestic Lanes Bowling", "aka": "", "accountNumber": "M1040", "address": "525 Route 9", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["All deliveries will be left outside of the cooler."]},
+    {"id": "bar-anticipation", "name": "Bar Anticipation", "aka": "", "accountNumber": "B0960", "address": "703 16th Ave", "county": "Monmouth", "town": "Belmar", "closed": false, "repaired": false, "notes": ["No deliveries into the small basement."]},
+    {"id": "flynns", "name": "Flynn's Catering", "aka": "", "accountNumber": "F5060", "address": "341 Pursel St", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "kofc-port-reading", "name": "Knights of Columbus", "aka": "", "accountNumber": "K0765", "address": "290 Old Road", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["Do not go upstairs."]},
+    {"id": "court-tavern", "name": "The Court Tavern", "aka": "", "accountNumber": "C7824", "address": "124 Church St", "county": "Middlesex", "town": "New Brunswick", "closed": true, "repaired": false, "notes": ["Do not go upstairs."]},
+    {"id": "red-wolf", "name": "Red Wolfe Inn", "aka": "", "accountNumber": "R3525", "address": "130 Route 519", "county": "Warren", "town": "Belvidere", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "idle-hour", "name": "Idle Hour Bar & Grill", "aka": "", "accountNumber": "I0674", "address": "2600 Route 88", "county": "Ocean", "town": "Point Pleasant", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "social-trenton", "name": "Trenton Social", "aka": "", "accountNumber": "C3000", "address": "449 S Broad St", "county": "Mercer", "town": "Trenton", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "wittys", "name": "Witty's Liquors", "aka": "", "accountNumber": "W8360", "address": "478 Old Bridge Tpke", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "angelinas", "name": "Angelina's Tavern", "aka": "", "accountNumber": "F4140", "address": "2501 Plainfield Ave", "county": "Middlesex", "town": "South Plainfield", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "tap-house", "name": "Spring Lake Tap House", "aka": "", "accountNumber": "C2415", "address": "810 Route 71", "county": "Monmouth", "town": "Spring Lake", "closed": false, "repaired": false, "notes": ["If the cooler is flooded or a mess, the beer is to be left outside."]},
+    {"id": "twenty-20", "name": "Twenty/20 Taphouse", "aka": "", "accountNumber": "S7001", "address": "18 Cedar Grove Ln", "county": "Somerset", "town": "Franklin", "closed": false, "repaired": false, "notes": ["If the elevator is broken we are not using the staircase to go into the basement."]},
+    {"id": "reef-barrel", "name": "Reef & Barrel", "aka": "", "accountNumber": "E1666", "address": "153 Sea Girt Ave", "county": "Monmouth", "town": "Sea Girt", "closed": false, "repaired": false, "notes": ["All kegs will be left outside of the cooler."]},
+    {"id": "calloways", "name": "Calloway's Restaurant & Bar", "aka": "", "accountNumber": "S5425", "address": "597 Main St", "county": "Ocean", "town": "Eagleswood", "closed": false, "repaired": false, "notes": ["If the staircase is slippery or the basement is flooded, do not go downstairs."]},
+    {"id": "brothers", "name": "The Brothers Restaurant", "aka": "", "accountNumber": "B8360", "address": "188 W Front St", "county": "Monmouth", "town": "Red Bank", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "englishtown-liquors", "name": "Englishtown Liquors & Convenience Store", "aka": "", "accountNumber": "E8624", "address": "4 Tennent Ave", "county": "Monmouth", "town": "Englishtown", "closed": false, "repaired": false, "notes": ["Stack product only in areas of the cooler that are hand truck accessible."]},
+    {"id": "bay-head-yacht", "name": "Bay Head Yacht Club", "aka": "", "accountNumber": "B1760", "address": "111 Metcalfe St", "county": "Ocean", "town": "Bay Head", "closed": false, "repaired": false, "notes": ["They will come out with the golf cart to take the delivery."]},
+    {"id": "ria-mar", "name": "Ria Mar", "aka": "", "accountNumber": "R4125", "address": "25 Whitehead Ave", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not stack on platform."]},
+    {"id": "haileys-harp", "name": "Hailey's Harp & Pub", "aka": "", "accountNumber": "D9408", "address": "400 Main St", "county": "Middlesex", "town": "Metuchen", "closed": false, "repaired": false, "notes": ["All product will be left outside cooler."]},
+    {"id": "bond-street", "name": "Bond Street Bar and Grill", "aka": "", "accountNumber": "F1564", "address": "208 Bond St", "county": "Monmouth", "town": "Asbury Park", "closed": false, "repaired": false, "notes": ["November 25, 2026\nInside staircase steps need to be repaired. Account notified."], "waiting": true},
+    {"id": "lacey-moose", "name": "Lacey Moose", "aka": "", "accountNumber": "L0484", "address": "305 Route 9", "county": "Ocean", "town": "Forked River", "closed": false, "repaired": false, "notes": ["October 26, 2026\nCooler floor needs to be repaired. Account notified."], "waiting": true},
+    {"id": "zacharys-long-branch", "name": "Zachary's", "aka": "", "accountNumber": "C0850", "address": "71 Oceanport Ave", "county": "Monmouth", "town": "West Long Branch", "closed": false, "repaired": false, "notes": ["October 15, 2026\nStaircase needs repairs."], "waiting": true}
+  ],
+  "rules": [
+    "No driver or helper should be required to place products on, under, or above shelves, on top of racking, or below racking at a height less than 7 feet.",
+    "Only deliver to locations accessible by hand truck.",
+    "Do not use unsafe staircases, ramps, or floors that could lead to slips or injuries.",
+    "Do not pack out, open cases, or take six-packs or 12-packs out of trays.",
+    "Customer requests to mix and match products on a delivery will not be honored. We are not required to do this.",
+    "Do not exchange breakage for a good case at a customer's request. Broken product cannot be swapped for good product on the truck. Customers can contact their salesman for credits.",
+    "Do not stack kegs on plastic rings or rollers."
+  ],
+  "cod": "Accounts that are consistently on C.O.D. and the customer instructs you'll need to wait for a money order, certified check or regular check you are to call one of the warehouse managers/supervisors:\nPete Kozelnik (848) 992-4670Don Gahagan (732) 735-9870Bill Lauch (732) 546-6031to get instructions.\nThe instructions will basically be to tell the account you have authorization to wait 15 minutes then you'll have to leave.\nIf the account is on C.O.D. and they didn't know \"Surprise C.O.D.\" and they're going to try to get off COD, The instructions will basically be the same, you must call Pete Kozelnik, Don Gahagan or Bill Lauch to get instructions. The warehouse supervisors will always make the final decision before bringing any orders back to the warehouse, or how long you must wait."
+};
+
+(function(){
+  var d = new Date();
+  var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  document.getElementById("updated").textContent = "Last updated " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+})();
+
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+// Secret link check
+const params = new URLSearchParams(window.location.search);
+const sendBtn = document.getElementById("tabbtn-send");
+if (params.get("admin") === "secret") {
+  sendBtn.hidden = false;
+  sendBtn.style.display = "flex";
+} else {
+  sendBtn.hidden = true;
+  sendBtn.style.display = "none";
+}
+
+// Navigation
+function switchTab(tabName) {
+  document.querySelectorAll(".tabbar button").forEach(b => {
+    b.setAttribute("aria-selected", b.dataset.tab === tabName ? "true" : "false");
+  });
+  document.querySelectorAll(".tab-panel").forEach(p => {
+    p.hidden = (p.id !== "tab-" + tabName);
+  });
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll(".tabbar button").forEach(btn => {
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    switchTab(btn.dataset.tab);
+  });
+});
+
+// Accounts Render
+const acctInput = document.getElementById("acct-search");
+const acctList = document.getElementById("acct-list");
+let showAllAccts = false;
+
+function renderAccounts() {
+  const needle = acctInput.value.trim().toLowerCase();
+  const looking = showAllAccts || needle;
+  let rows = DATA.accounts.slice();
+  if (needle) rows = rows.filter(a => (a.name+" "+a.aka+" "+a.accountNumber).toLowerCase().includes(needle));
+  rows.sort((a,b) => a.name.localeCompare(b.name));
+
+  if (!looking) { acctList.innerHTML = ""; return; }
+
+  acctList.innerHTML = '<p class="count">'+rows.length+(rows.length===1?" account":" accounts")+'</p>' + (rows.length ? rows.map(a => {
+    const status = a.closed ? '<span class="tag closed">Permanently closed</span>' : a.repaired ? '<span class="tag ok">Repaired</span>' : '';
+    const wait = a.waiting ? '<span class="tag wait">WAITING ON REPAIRS</span>' : '';
+    const street = a.address ? '<p class="meta">'+esc(a.address)+'</p>' : '';
+    const town = '<div class="town-row"><p class="town">'+esc(a.town)+'</p>'+wait+'</div>';
+    const notes = a.notes.map(n => {
+      const text = String(n).trim();
+      const fixed = text.match(/^Repaired\.?(?:\n(.+))?$/i);
+      if (!fixed) return '<div class="note">'+esc(n)+'</div>';
+      return '<div class="note repaired-note">Repaired'+(fixed[1]?" "+esc(fixed[1]):"")+'</div>';
+    }).join("");
+
+    const subject = 'Account update: ' + a.name;
+    const body = 'Account: ' + a.name + (a.accountNumber ? ' #' + a.accountNumber : '') + '\n\nWhat needs updating:\n';
+    const mail = /DuckDuckGo/i.test(navigator.userAgent)
+      ? 'https://mail.google.com/mail/?view=cm&fs=1&to=tomcarcich@gmail.com&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+      : 'mailto:tomcarcich@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+
+    return '<article class="card'+(a.waiting?' waiting':'')+(a.repaired?' repaired':'')+'">' +
+      '<div class="top">' +
+        '<div>' + '<h2'+(a.closed?' class="closed"':'')+'>'+esc(a.name)+'</h2>' + status + (a.aka?'<p class="aka">'+esc(a.aka)+'</p>':'') + '</div>' +
+        '<div class="side"><a class="update" href="'+mail+'">Needs updating?</a></div>' +
+      '</div>' + street + town + (a.accountNumber?'<p class="meta">#'+esc(a.accountNumber)+'</p>':'') + notes +
+    '</article>';
+  }).join("") : '<p class="count">No account alerts here yet.</p>');
+}
+
+acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
+document.getElementById("show-all").onclick = () => { showAllAccts = true; acctInput.value = ""; renderAccounts(); };
+
+// Click-to-call helper for COD contacts
+function callLinks(text){
+  const people = [
+    ["Pete Kozelnik (848) 992-4670", "tel:+18489924670"],
+    ["Don Gahagan (732) 735-9870", "tel:+17327359870"],
+    ["Bill Lauch (732) 546-6031", "tel:+17325466031"],
+    ["Pete Kozelnik", "tel:+18489924670"],
+    ["Don Gahagan", "tel:+17327359870"],
+    ["Bill Lauch", "tel:+17325466031"]
+  ];
+  let html = "";
+  let rest = text;
+  while (rest.length) {
+    let at = -1;
+    let found = null;
+    people.forEach(function(person){
+      const index = rest.indexOf(person[0]);
+      if (index === -1) return;
+      if (at === -1 || index < at || (index === at && person[0].length > found[0].length)) {
+        at = index;
+        found = person;
+      }
+    });
+    if (!found || at < 0) { html += esc(rest); break; }
+    if (at > 0) html += esc(rest.slice(0, at));
+    const block = found[0].indexOf("(") !== -1 ? " block" : "";
+    html += '<a class="call'+block+'" href="'+found[1]+'">'+esc(found[0])+'</a>';
+    rest = rest.slice(at + found[0].length);
+  }
+  return html;
+}
+
+// Render Driver's Rules + plastic rings photo + C O D's box at the bottom
+document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
+  const photo = r.indexOf("Do not stack kegs") === 0
+    ? '<img class="keg" src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one">'
+    : '';
+  return '<div class="rule">'+esc(r)+photo+'</div>';
+}).join("") + '<div class="rule"><h3>C O D\'s</h3>'+callLinks(DATA.cod)+'</div>';
+
+// Messages Feed
+const STORAGE_KEY = "steward_line_messages_v1";
+const feedEl = document.getElementById("feed");
+
+function loadLocalMessages() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function renderMessageList(msgs) {
+  if (!msgs || !msgs.length) {
+    feedEl.innerHTML = '<p class="empty">No active messages.</p>';
+    return;
+  }
+  feedEl.innerHTML = msgs.map(m =>
+    '<article class="msg-card">' +
+      '<div class="msg-head">' +
+        '<h3>' + esc(m.title) + '</h3>' +
+        '<span class="msg-time">' + esc(m.time || "") + '</span>' +
+      '</div>' +
+      '<p class="msg-body">' + esc(m.body) + '</p>' +
+    '</article>'
+  ).join("");
+}
+
+async function refreshMessages() {
+  try {
+    const res = await fetch("/api/messages", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      const msgs = Array.isArray(data) ? data : (data.messages || []);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
+      renderMessageList(msgs);
+      return;
+    }
+  } catch (e) {}
+  renderMessageList(loadLocalMessages());
+}
+
+refreshMessages();
+document.getElementById("refresh").addEventListener("click", refreshMessages);
+
+// Password Check & Message Submission on Send Form
+document.getElementById("send-form").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const password = document.getElementById("s-password").value;
+  if (password !== "Tom1623") {
+    alert("Incorrect password. Access denied.");
+    return;
+  }
+  const title = document.getElementById("s-title").value.trim();
+  const body = document.getElementById("s-body").value.trim();
+  if (!title || !body) return;
+
+  const now = new Date();
+  const timeStr = now.toLocaleDateString([], { month: "short", day: "numeric" }) + " " +
+                  now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  try {
+    await fetch("/api/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password, title, body, time: timeStr })
+    });
+  } catch (err) {}
+
+  const msgs = loadLocalMessages();
+  msgs.unshift({ title, body, time: timeStr });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
+
+  document.getElementById("s-title").value = "";
+  document.getElementById("s-body").value = "";
+  renderMessageList(msgs);
+  switchTab("messages");
+});
+
+// Fallback Manifest using your Home Screen icon (icon-180.png)
+(function(){
+  if (document.querySelector('link[rel="manifest"][href="manifest.webmanifest"]')) return;
+  try {
+    var icon = document.querySelector('link[rel="apple-touch-icon"]');
+    var src = icon ? icon.getAttribute("href") : "";
+    var manifest = {
+      name: "Steward Line",
+      short_name: "Steward Line",
+      display: "standalone",
+      background_color: "#0d1830",
+      theme_color: "#0d1830",
+      start_url: location.href.split("#")[0],
+      icons: src ? [{ src: src, sizes: "180x180", type: "image/png", purpose: "any" }] : []
+    };
+    var link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+    document.head.appendChild(link);
+  } catch (e) {}
+})();
+
+// Push Notifications & Service Worker Registration
+(function(){
+  var VAPID = "BDp-8V3flPehOwJmrIdDoLJ0x9SoqfHXoWE5W6uj2o2o7UuZsvGhw3ODVED7d75FcFt7P9tqA7oCYxrC8fU7coo";
+  var alertsBtn = document.getElementById("enable-alerts-btn");
+  var alertsStatus = document.getElementById("alerts-status");
+
+  function updateAlertUI() {
+    if (!("Notification" in window)) {
+      alertsStatus.textContent = "To receive alerts on iPhone, add this page to your Home Screen first, then open it from your Home Screen.";
+      return;
+    }
+    if (Notification.permission === "granted") {
+      alertsStatus.style.color = "#7dcea0";
+      alertsStatus.textContent = "Alerts are turned ON for this phone.";
+      alertsBtn.textContent = "Alerts Enabled";
+    } else if (Notification.permission === "denied") {
+      alertsStatus.style.color = "#ff8b84";
+      alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications so you don't miss messages.";
+    }
+  }
+  updateAlertUI();
+
+  function b64ToBytes(s) {
+    var pad = "=".repeat((4 - (s.length % 4)) % 4);
+    var b64 = (s + pad).replace(/-/g, "+").replace(/_/g, "/");
+    var raw = atob(b64);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function turnOnNotices() {
+    var ask = document.getElementById("noticeAsk");
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      updateAlertUI();
+      return Promise.resolve();
+    }
+    return Notification.requestPermission().then(function(permission) {
+      if (ask) ask.hidden = true;
+      updateAlertUI();
+      if (permission !== "granted") return;
+      return navigator.serviceWorker.ready.then(function(reg) {
+        return reg.pushManager.getSubscription().then(function(existing) {
+          if (existing) return existing;
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID) });
+        });
+      }).then(function(sub) {
+        if (!sub) return;
+        return fetch("/api/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
+      });
+    }).catch(function(){});
+  }
+
+  window.turnOnNotices = turnOnNotices;
+  alertsBtn.addEventListener("click", function(){ turnOnNotices(); });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+
+  function maybeAsk() {
+    var ask = document.getElementById("noticeAsk");
+    var install = document.getElementById("install");
+    if (!ask || !("Notification" in window) || !("PushManager" in window)) return;
+    if (Notification.permission === "granted") { turnOnNotices(); return; }
+    if (Notification.permission !== "default" || sessionStorage.getItem("aa-notice-hide")) return;
+    if (install && install.classList.contains("open")) return;
+    ask.hidden = false;
+  }
+
+  document.getElementById("noticeYes").onclick = function(){ turnOnNotices(); };
+  document.getElementById("noticeNo").onclick = function(){
+    sessionStorage.setItem("aa-notice-hide", "1");
+    document.getElementById("noticeAsk").hidden = true;
+  };
+  window.aaMaybeAsk = maybeAsk;
+  setTimeout(maybeAsk, 800);
+})();
+
+// Android Home Screen Install Prompt — immediately triggers Chrome's native install popup on Accept
+(function(){
+  var android = /Android/i.test(navigator.userAgent);
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches;
+  if (!android || standalone || localStorage.getItem("aa-installed") || sessionStorage.getItem("aa-install-hide")) return;
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+
+  var box = document.getElementById("install");
+  var installBtn = document.getElementById("installNow");
+  var installHelp = document.getElementById("installHelp");
+
+  window.addEventListener("appinstalled", function(){
+    localStorage.setItem("aa-installed", "1");
+    window.__deferredInstallPrompt = null;
+    box.classList.remove("open");
+  });
+
+  // Show the install modal
+  box.classList.add("open");
+
+  function triggerNativeInstall(promptEvent) {
+    promptEvent.prompt();
+    promptEvent.userChoice.then(function(choice){
+      if (choice.outcome === "accepted") {
+        localStorage.setItem("aa-installed", "1");
+      }
+      box.classList.remove("open");
+      if (window.turnOnNotices) window.turnOnNotices();
+    });
+    window.__deferredInstallPrompt = null;
+  }
+
+  installBtn.onclick = function(){
+    var deferred = window.__deferredInstallPrompt;
+    if (deferred) {
+      triggerNativeInstall(deferred);
+      return;
+    }
+
+    // If Chrome is still registering sw.js / manifest, wait up to 2.5 seconds for beforeinstallprompt to arrive
+    installBtn.textContent = "Opening Install...";
+    installBtn.disabled = true;
+
+    var resolved = false;
+    function onLatePrompt(e) {
+      e.preventDefault();
+      if (resolved) return;
+      resolved = true;
+      window.removeEventListener("beforeinstallprompt", onLatePrompt);
+      installBtn.disabled = false;
+      installBtn.textContent = "Accept";
+      triggerNativeInstall(e);
+    }
+
+    window.addEventListener("beforeinstallprompt", onLatePrompt);
+
+    setTimeout(function(){
+      if (resolved) return;
+      resolved = true;
+      window.removeEventListener("beforeinstallprompt", onLatePrompt);
+      installBtn.disabled = false;
+      installBtn.textContent = "Accept";
+      // Chrome only suppresses beforeinstallprompt if the app is already installed or opened in an in-app browser
+      installHelp.hidden = false;
+      if (window.turnOnNotices) window.turnOnNotices();
+    }, 2500);
+  };
+
+  document.getElementById("installLater").onclick = function(){
+    sessionStorage.setItem("aa-install-hide", "1");
+    box.classList.remove("open");
+    if (window.aaMaybeAsk) window.aaMaybeAsk();
+  };
+})();
+</script>
+</body>
+</html>
