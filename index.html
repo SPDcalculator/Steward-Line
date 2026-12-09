@@ -32,8 +32,6 @@ main{padding:16px}
 .feed .empty{text-align:center;color:#9aa3b8;padding:24px 0}
 .label{display:block;margin:16px 0 6px;font-weight:600}
 .input{width:100%;height:48px;border:1px solid #d7a727;border-radius:12px;padding:0 12px;color:#f4efe2;background:#16243f;font-size:16px;-webkit-appearance:none;appearance:none}
-.row-btns{display:flex;gap:12px;margin-top:16px}
-.row-btns .btn{margin-top:0;flex:1}
 .acct-list{list-style:none;padding:0;margin:16px 0}
 .card.repaired{border-left:4px solid #7dcea0}
 .card.waiting{border-left:4px solid #c4362a}
@@ -50,8 +48,8 @@ main{padding:16px}
 .town{margin:0;color:#c5c0b0;font-size:14px}
 .note{margin-top:12px;background:#1e3156;border-radius:8px;padding:12px;white-space:pre-wrap;font-size:14px;word-break:break-word}
 .note.repaired-note{color:#7dcea0;font-weight:700}
-.rules-box{margin-top:16px}
 .rule{background:#1a2d52;border-radius:8px;padding:12px;margin-bottom:8px;white-space:pre-wrap;font-size:14px}
+.rule:last-child{margin-bottom:0}
 .rule-media{margin-top:12px;background:#ffffff;border-radius:10px;padding:10px;overflow:hidden}
 .rule-media img{display:block;width:100%;max-width:100%;height:auto;border-radius:6px}
 .form{display:flex;flex-direction:column;gap:12px}
@@ -64,7 +62,6 @@ main{padding:16px}
 .tabbar span{pointer-events:none}
 .tabbar button[hidden]{display:none !important}
 @media (max-width: 400px){
-  .row-btns{flex-direction:column}
   .top{flex-direction:column;align-items:stretch}
   .update{justify-content:center}
 }
@@ -89,12 +86,13 @@ main{padding:16px}
 <h2>Account Advisories</h2>
 <label for="acct-search" class="label">Search by Account Name or Number</label>
 <input id="acct-search" class="input" type="search" placeholder="Type an Account Name or Number" />
-<div class="row-btns">
 <button type="button" id="show-all" class="btn btn-outline">Show All Accounts</button>
-<button type="button" id="rules-btn" class="btn btn-outline">Driver's Rules</button>
-</div>
-<div id="rules-box" class="card rules-box" hidden></div>
 <div id="acct-list"></div>
+</section>
+<!-- DRIVER'S RULES -->
+<section id="tab-rules" class="tab-panel" hidden>
+<h2>Driver's Rules</h2>
+<div id="rules-box" class="card"></div>
 </section>
 <!-- SEND (HIDDEN BY DEFAULT) -->
 <section id="tab-send" class="tab-panel" hidden>
@@ -119,6 +117,10 @@ main{padding:16px}
 <button type="button" role="tab" id="tabbtn-accounts" aria-selected="false" data-tab="accounts">
 <svg viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12h-6v-7H9v7z" /></svg>
 <span>Account Advisories</span>
+</button>
+<button type="button" role="tab" id="tabbtn-rules" aria-selected="false" data-tab="rules">
+<svg viewBox="0 0 24 24"><path d="M16 4h-1.18A3 3 0 0 0 12 2a3 3 0 0 0-2.82 2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4 14H8v-2h8v2zm0-4H8v-2h8v2zm0-4H8V8h8v2z" /></svg>
+<span>Driver's Rules</span>
 </button>
 <button type="button" role="tab" id="tabbtn-send" aria-selected="false" data-tab="send" hidden style="display:none">
 <svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
@@ -201,21 +203,13 @@ function renderAccounts() {
 acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
 document.getElementById("show-all").onclick = () => { showAllAccts = true; acctInput.value = ""; renderAccounts(); };
 
-// Rules Toggle
-document.getElementById("rules-btn").onclick = () => {
-  const box = document.getElementById("rules-box");
-  if (box.hidden) {
-    box.innerHTML = DATA.rules.map(r => {
-      const extra = /plastic rings or rollers/i.test(r)
-        ? '<div class="rule-media"><img src="plastic-rings.png" alt="Do not stack kegs on plastic rings or rollers"></div>'
-        : '';
-      return '<div class="rule">'+esc(r)+extra+'</div>';
-    }).join("");
-    box.hidden = false;
-  } else {
-    box.hidden = true;
-  }
-};
+// Render Driver's Rules into its dedicated tab
+document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
+  const extra = /plastic rings or rollers/i.test(r)
+    ? '<div class="rule-media"><img src="plastic-rings.png" alt="Do not stack kegs on plastic rings or rollers"></div>'
+    : '';
+  return '<div class="rule">'+esc(r)+extra+'</div>';
+}).join("");
 </script>
 </body>
 </html>
