@@ -57,6 +57,7 @@ main{padding:16px}
 .tabbar button{background:transparent;border:0;color:#c5c0b0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
 .tabbar button[aria-selected="true"]{color:#d7a727}
 .tabbar svg{width:24px;height:24px;fill:currentColor}
+.tabbar button[hidden]{display:none !important}
 </style>
 </head>
 <body>
@@ -109,7 +110,7 @@ main{padding:16px}
 <svg viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12h-6v-7H9v7z" /></svg>
 <span>Account Advisories</span>
 </button>
-<button type="button" role="tab" id="tabbtn-send" aria-selected="false" data-tab="send" hidden>
+<button type="button" role="tab" id="tabbtn-send" aria-selected="false" data-tab="send" hidden style="display:none">
 <svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
 <span>Send</span>
 </button>
@@ -121,8 +122,14 @@ const DATA = {"accounts": [{"id": "the-vine", "name": "The Vine", "aka": "", "ac
 function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 
 // Secret link check
-if (window.location.search.includes("admin=secret")) {
-document.getElementById("tabbtn-send").hidden = false;
+const params = new URLSearchParams(window.location.search);
+const sendBtn = document.getElementById("tabbtn-send");
+if (params.get("admin") === "secret") {
+sendBtn.hidden = false;
+sendBtn.style.display = "flex";
+} else {
+sendBtn.hidden = true;
+sendBtn.style.display = "none";
 }
 
 // Navigation
@@ -144,8 +151,8 @@ function renderAccounts() {
 const needle = acctInput.value.trim().toLowerCase();
 const looking = showAllAccts || needle;
 let rows = DATA.accounts.slice();
-if (needle) rows = rows.filter(a => (https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935021312000&sa=E+" "+a.aka+" "+a.accountNumber).toLowerCase().includes(needle));
-rows.sort((a,b) => a.name.localeCompare(https://www.google.com/url?q=http://b.name&source=gmail&ust=1796935021312000&sa=E));
+if (needle) rows = rows.filter(a => (https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935873315000&sa=E+" "+a.aka+" "+a.accountNumber).toLowerCase().includes(needle));
+rows.sort((a,b) => a.name.localeCompare(https://www.google.com/url?q=http://b.name&source=gmail&ust=1796935873315000&sa=E));
 
 if (!looking) { acctList.innerHTML = ""; return; }
 
@@ -161,13 +168,13 @@ if (!fixed) return '<div class="note">'+esc(n)+'</div>';
 return '<div class="note repaired-note">Repaired'+(fixed[1]?" "+esc(fixed[1]):"")+'</div>';
 }).join("");
 
-const subject = 'Account update: ' + https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935021312000&sa=E;
-const body = 'Account: ' + https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935021312000&sa=E + (a.accountNumber ? ' #' + a.accountNumber : '') + '\n\nWhat needs updating:\n';
+const subject = 'Account update: ' + https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935873316000&sa=E;
+const body = 'Account: ' + https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935873316000&sa=E + (a.accountNumber ? ' #' + a.accountNumber : '') + '\n\nWhat needs updating:\n';
 const mail = 'mailto:tomcarcich@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 
 return '<article class="card'+(a.waiting?' waiting':'')+(a.repaired?' repaired':'')+'">' +
 '<div class="top">' +
-'<div>' + '<h2'+(a.closed?' class="closed"':'')+'>'+esc(https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935021312000&sa=E)+'</h2>' + status + (a.aka?'<p class="aka">'+esc(a.aka)+'</p>':'') + '</div>' +
+'<div>' + '<h2'+(a.closed?' class="closed"':'')+'>'+esc(https://www.google.com/url?q=http://a.name&source=gmail&ust=1796935873316000&sa=E)+'</h2>' + status + (a.aka?'<p class="aka">'+esc(a.aka)+'</p>':'') + '</div>' +
 '<div class="side"><a class="update" href="'+mail+'">Needs updating?</a></div>' +
 '</div>' + street + town + (a.accountNumber?'<p class="meta">#'+esc(a.accountNumber)+'</p>':'') + notes +
 '</article>';
