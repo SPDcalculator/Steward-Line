@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Stuart Lion</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Steward Line</title>
   <link id="pwa-manifest" rel="manifest" />
+  <link id="apple-icon" rel="apple-touch-icon" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
@@ -64,6 +66,7 @@
       font-size: 0.88rem;
       color: #38bdf8;
       display: none;
+      line-height: 1.45;
     }
     .hidden { display: none; }
     .badge {
@@ -75,6 +78,7 @@
       font-size: 0.75rem;
       font-weight: 700;
       margin-bottom: 12px;
+      letter-spacing: 0.04em;
     }
   </style>
 </head>
@@ -82,22 +86,22 @@
 
   <!-- PUBLIC VIEW -->
   <div id="public-view" class="card">
-    <span class="badge">STUART LION</span>
+    <span class="badge">STEWARD LINE</span>
     <h1>Welcome</h1>
     <p>Enable alerts on your Android device to receive instant push notifications.</p>
 
     <label for="topic-input">Alert Channel Name</label>
-    <input type="text" id="topic-input" value="stuart-lion-alerts-1623" />
+    <input type="text" id="topic-input" value="steward-line-alerts-1623" />
 
     <button id="enable-btn" onclick="enableNotifications()">Enable Phone Notifications</button>
-    <button id="install-btn" class="secondary hidden" onclick="installApp()">Install App to Home Screen</button>
+    <button id="install-btn" class="secondary" onclick="installApp()">Install App to Home Screen</button>
 
     <div id="public-status" class="status"></div>
   </div>
 
   <!-- SECRET ADMIN VIEW (?admin=secret) -->
   <div id="admin-view" class="card hidden">
-    <span class="badge">ADMIN PANEL</span>
+    <span class="badge">STEWARD LINE ADMIN</span>
 
     <!-- Password Gate -->
     <div id="login-box">
@@ -115,10 +119,10 @@
       <p>Send a notification directly to your Android device.</p>
 
       <label for="admin-topic">Alert Channel Name</label>
-      <input type="text" id="admin-topic" value="stuart-lion-alerts-1623" />
+      <input type="text" id="admin-topic" value="steward-line-alerts-1623" />
 
       <label for="alert-title">Alert Title</label>
-      <input type="text" id="alert-title" value="Stuart Lion Alert" />
+      <input type="text" id="alert-title" value="Steward Line Alert" />
 
       <label for="alert-message">Message</label>
       <textarea id="alert-message" rows="3" placeholder="Type your notification message..."></textarea>
@@ -129,26 +133,52 @@
   </div>
 
   <script>
-    // 1. INLINE MANIFEST (Enables Chrome Android "Install App" prompt)
-    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><circle cx="256" cy="256" r="140" fill="#38bdf8"/><text x="256" y="285" font-size="140" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="#0f172a">SL</text></svg>`;
-    const iconUrl = "data:image/svg+xml;base64," + btoa(iconSvg);
+    // 1. GENERATE REAL PNG ICONS VIA CANVAS (Required by Android Chrome WebAPK installer)
+    function makePngIcon(size) {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
 
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `bold ${Math.round(size * 0.28)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("SL", size / 2, size / 2 + size * 0.02);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    const icon192 = makePngIcon(192);
+    const icon512 = makePngIcon(512);
+    document.getElementById("apple-icon").setAttribute("href", icon192);
+
+    // 2. DATA-URI MANIFEST WITH PNG ICONS
     const manifestData = {
-      name: "Stuart Lion",
-      short_name: "Stuart Lion",
+      name: "Steward Line",
+      short_name: "Steward Line",
       start_url: window.location.origin + "/",
+      scope: window.location.origin + "/",
       display: "standalone",
       background_color: "#0f172a",
       theme_color: "#0f172a",
       icons: [
-        { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-        { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" }
       ]
     };
-    const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
-    document.getElementById("pwa-manifest").setAttribute("href", URL.createObjectURL(manifestBlob));
+    const manifestUri = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestData));
+    document.getElementById("pwa-manifest").setAttribute("href", manifestUri);
 
-    // 2. INLINE SERVICE WORKER (Required for PWA installability & mobile notifications)
+    // 3. SERVICE WORKER
     if ("serviceWorker" in navigator) {
       const swCode = `
         self.addEventListener('install', (e) => self.skipWaiting());
@@ -163,38 +193,43 @@
       navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
     }
 
-    // 3. CAPTURE ANDROID CHROME INSTALL PROMPT
-    let deferredPrompt;
-    const installBtn = document.getElementById("install-btn");
+    // 4. ANDROID CHROME INSTALL HANDLER WITH FALLBACK INSTRUCTIONS
+    let deferredPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      installBtn.classList.remove("hidden");
     });
 
     async function installApp() {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === "accepted") installBtn.classList.add("hidden");
-      deferredPrompt = null;
+      const statusEl = document.getElementById("public-status");
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") {
+          showStatus(statusEl, "Steward Line installed to your home screen!");
+        }
+        deferredPrompt = null;
+      } else {
+        showStatus(statusEl, "To add Steward Line to your home screen: tap the three-dot menu (⋮) in the top-right corner of Chrome, then tap 'Add to Home screen' (or 'Install app').");
+      }
     }
 
-    // 4. ROUTING (?admin=secret)
+    // 5. ROUTING (?admin=secret)
     const params = new URLSearchParams(window.location.search);
     if (params.get("admin") === "secret") {
       document.getElementById("public-view").classList.add("hidden");
       document.getElementById("admin-view").classList.remove("hidden");
     }
 
-    // Restore saved channel name if changed
     const savedTopic = localStorage.getItem("sl_topic");
-    if (savedTopic) {
+    if (savedTopic && !savedTopic.startsWith("stuart-")) {
       document.getElementById("topic-input").value = savedTopic;
       document.getElementById("admin-topic").value = savedTopic;
+    } else {
+      localStorage.setItem("sl_topic", "steward-line-alerts-1623");
     }
 
-    // 5. ENABLE & LISTEN FOR NOTIFICATIONS ON PHONE
+    // 6. ENABLE & LISTEN FOR NOTIFICATIONS
     let eventSource = null;
 
     async function enableNotifications() {
@@ -208,14 +243,19 @@
         return;
       }
 
+      if (Notification.permission === "denied") {
+        showStatus(statusEl, "Chrome currently has notifications blocked for this site. Tap the tune icon (sliders) next to the web address at the top → Permissions → Notifications → Allow, then refresh this page.");
+        return;
+      }
+
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        showStatus(statusEl, "Permission blocked. Tap the tune icon in Chrome's address bar and set Notifications to Allow.");
+        showStatus(statusEl, "Permission was not granted. Tap the tune icon next to the web address → Permissions → Notifications → Allow.");
         return;
       }
 
       startListening(topic);
-      showStatus(statusEl, "Notifications enabled! Keep this app open or installed. For background alerts even when Chrome is closed, you can also subscribe to '" + topic + "' in the free ntfy Android app.");
+      showStatus(statusEl, "Notifications enabled for Steward Line! Leave this app open, or subscribe to '" + topic + "' in the free ntfy Android app so alerts arrive even when Chrome is closed.");
     }
 
     function startListening(topic) {
@@ -227,25 +267,24 @@
           if (data.event === "message") {
             const reg = await navigator.serviceWorker.getRegistration();
             if (reg) {
-              reg.showNotification(data.title || "Stuart Lion", {
+              reg.showNotification(data.title || "Steward Line", {
                 body: data.message,
-                icon: iconUrl,
+                icon: icon192,
                 vibrate: [200, 100, 200]
               });
             } else {
-              new Notification(data.title || "Stuart Lion", { body: data.message });
+              new Notification(data.title || "Steward Line", { body: data.message, icon: icon192 });
             }
           }
         } catch (err) {}
       };
     }
 
-    // Auto-start listener if permission was already granted
     if ("Notification" in window && Notification.permission === "granted") {
       startListening(document.getElementById("topic-input").value.trim());
     }
 
-    // 6. ADMIN UNLOCK & SEND
+    // 7. ADMIN UNLOCK & SEND
     function unlockAdmin() {
       const pass = document.getElementById("admin-pass").value;
       const statusEl = document.getElementById("login-status");
@@ -259,7 +298,7 @@
 
     async function sendPushAlert() {
       const topic = document.getElementById("admin-topic").value.trim();
-      const title = document.getElementById("alert-title").value.trim() || "Stuart Lion";
+      const title = document.getElementById("alert-title").value.trim() || "Steward Line";
       const message = document.getElementById("alert-message").value.trim();
       const statusEl = document.getElementById("admin-status");
 
