@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Steward Line:</title>
+<title>Steward Line</title>
 <meta name="apple-mobile-web-app-title" content="Steward Line">
 <meta name="application-name" content="Steward Line">
 <script>
@@ -26,48 +26,74 @@ window.addEventListener("beforeinstallprompt", function(e) {
   if (help) help.hidden = true;
 });
 
-// 2. Self-contained Icon, Manifest, and Service Worker generator (no external files required)
+// 2. Generate Home Screen icons matching the exact top header logo badge
 (function() {
-  function makeIconDataUrl(size) {
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function makeLogoIconDataUrl(size) {
     var c = document.createElement("canvas");
     c.width = size;
     c.height = size;
     var ctx = c.getContext("2d");
 
-    // Navy rounded background
+    // Outer #0d1830 canvas fill (ensures clean corners on Android adaptive icons)
     ctx.fillStyle = "#0d1830";
     ctx.fillRect(0, 0, size, size);
 
-    // Gold border
-    var pad = Math.round(size * 0.06);
-    ctx.strokeStyle = "#d7a727";
-    ctx.lineWidth = Math.max(4, Math.round(size * 0.04));
-    ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+    // Inner #16243f rounded square with #d7a727 border matching .logo-badge
+    var inset = Math.round(size * 0.08);
+    var boxSize = size - inset * 2;
+    var radius = Math.round(boxSize * 0.26);
+    var borderW = Math.max(3, Math.round(size * 0.032));
 
-    // Gold warning triangle
+    drawRoundRect(ctx, inset, inset, boxSize, boxSize, radius);
+    ctx.fillStyle = "#16243f";
+    ctx.fill();
+    ctx.lineWidth = borderW;
+    ctx.strokeStyle = "#d7a727";
+    ctx.stroke();
+
+    // Scale and center the 24x24 header warning triangle SVG inside the badge
+    var iconScale = (boxSize * 0.62) / 24;
+    var offsetX = (size - 24 * iconScale) / 2;
+    var offsetY = (size - 24 * iconScale) / 2;
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(iconScale, iconScale);
+
+    // Gold triangle: M12 2 L1 21 H23 Z
     ctx.fillStyle = "#d7a727";
     ctx.beginPath();
-    ctx.moveTo(size * 0.5, size * 0.20);
-    ctx.lineTo(size * 0.80, size * 0.74);
-    ctx.lineTo(size * 0.20, size * 0.74);
+    ctx.moveTo(12, 2);
+    ctx.lineTo(1, 21);
+    ctx.lineTo(23, 21);
     ctx.closePath();
     ctx.fill();
 
-    // Dark exclamation mark inside triangle
-    ctx.fillStyle = "#0d1830";
-    var barW = Math.max(4, Math.round(size * 0.075));
-    ctx.fillRect(size * 0.5 - barW / 2, size * 0.36, barW, size * 0.21);
+    // Cutout exclamation bar & dot in #16243f
+    ctx.fillStyle = "#16243f";
+    ctx.fillRect(11, 9, 2, 6);
     ctx.beginPath();
-    ctx.arc(size * 0.5, size * 0.65, barW * 0.58, 0, Math.PI * 2);
+    ctx.arc(12, 17.5, 1.2, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.restore();
     return c.toDataURL("image/png");
   }
 
   try {
-    var icon180 = makeIconDataUrl(180);
-    var icon192 = makeIconDataUrl(192);
-    var icon512 = makeIconDataUrl(512);
+    var icon180 = makeLogoIconDataUrl(180);
+    var icon192 = makeLogoIconDataUrl(192);
+    var icon512 = makeLogoIconDataUrl(512);
 
     var fav = document.createElement("link");
     fav.rel = "icon";
@@ -136,6 +162,7 @@ main{padding:16px}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 14px;border:0;border-radius:12px;background:#d7a727;color:#102038;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
 .btn-outline{background:transparent;border:2px solid #d7a727;color:#d7a727;margin-top:12px}
 .card.setup{border:2px solid #d7a727;margin-bottom:16px}
+.card.setup[hidden]{display:none !important}
 .card.setup h2{margin:0 0 8px;color:#d7a727;font-size:20px}
 .setup-warn{margin:0 0 12px;padding:10px 12px;background:#2a1b24;border-left:4px solid #c4362a;border-radius:8px;color:#ffb4ae;font-size:14px;font-weight:600;line-height:1.4}
 .setup-sub{margin:12px 0 6px;color:#d7a727;font-size:15px;font-weight:700}
@@ -143,6 +170,8 @@ main{padding:16px}
 .steps li{margin-bottom:6px}
 .steps strong{color:#f4efe2}
 .tip{font-size:13px;color:#c5c0b0;margin:10px 0 0}
+.quick-alert-bar{margin:0 0 14px}
+.quick-alert-bar[hidden]{display:none !important}
 .feed-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .feed-head h2{margin:0}
 .feed .empty{text-align:center;color:#9aa3b8;padding:24px 0}
@@ -212,8 +241,8 @@ main{padding:16px}
 <div class="logo-badge" aria-hidden="true">
 <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
 <path d="M12 2L1 21h22L12 2z" fill="#d7a727"/>
-<rect x="11" y="9" width="2" height="6" fill="#0d1830"/>
-<circle cx="12" cy="17.5" r="1.2" fill="#0d1830"/>
+<rect x="11" y="9" width="2" height="6" fill="#16243f"/>
+<circle cx="12" cy="17.5" r="1.2" fill="#16243f"/>
 </svg>
 </div>
 <h1>Steward Line</h1>
@@ -222,6 +251,12 @@ main{padding:16px}
 <main>
 <!-- MESSAGES -->
 <section id="tab-messages" class="tab-panel">
+<!-- Compact button shown only if app is installed from Home Screen but notifications aren't enabled yet -->
+<div class="quick-alert-bar" id="quick-alert-bar" hidden>
+<button type="button" id="quick-alerts-btn" class="btn">Turn On Alerts on This Phone</button>
+</div>
+
+<!-- Full setup instructions (automatically hidden once installed or once alerts are enabled) -->
 <div class="card setup" id="setup-card">
 <h2>Get Alerts on This Phone</h2>
 <p class="setup-warn">You must complete these steps to turn on alerts—if you don't, you will not receive messages or updates on this phone.</p>
@@ -584,13 +619,38 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   switchTab("messages");
 });
 
+// Helper: Automatically hide the setup instructions once installed or once alerts are enabled
+function syncSetupVisibility() {
+  var isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+                       window.matchMedia("(display-mode: fullscreen)").matches ||
+                       window.navigator.standalone === true;
+  var wasInstalled = localStorage.getItem("steward_line_installed") === "1";
+  var alertsGranted = ("Notification" in window) && Notification.permission === "granted";
+
+  var setupCard = document.getElementById("setup-card");
+  var quickBar = document.getElementById("quick-alert-bar");
+
+  if (isStandalone || wasInstalled || alertsGranted) {
+    if (setupCard) setupCard.hidden = true;
+    // If installed on Home Screen but notifications aren't enabled yet, show just the single Turn On Alerts button
+    if (quickBar) {
+      quickBar.hidden = alertsGranted || !("Notification" in window);
+    }
+  } else {
+    if (setupCard) setupCard.hidden = false;
+    if (quickBar) quickBar.hidden = true;
+  }
+}
+
 // Push Notifications Registration
 (function(){
   var VAPID = "BDp-8V3flPehOwJmrIdDoLJ0x9SoqfHXoWE5W6uj2o2o7UuZsvGhw3ODVED7d75FcFt7P9tqA7oCYxrC8fU7coo";
   var alertsBtn = document.getElementById("enable-alerts-btn");
+  var quickAlertsBtn = document.getElementById("quick-alerts-btn");
   var alertsStatus = document.getElementById("alerts-status");
 
   function updateAlertUI() {
+    syncSetupVisibility();
     if (!("Notification" in window)) {
       alertsStatus.textContent = "To receive alerts on iPhone, add this page to your Home Screen first, then open it from your Home Screen.";
       return;
@@ -639,6 +699,7 @@ document.getElementById("send-form").addEventListener("submit", async function(e
 
   window.turnOnNotices = turnOnNotices;
   alertsBtn.addEventListener("click", function(){ turnOnNotices(); });
+  if (quickAlertsBtn) quickAlertsBtn.addEventListener("click", function(){ turnOnNotices(); });
 
   function maybeAsk() {
     var ask = document.getElementById("noticeAsk");
@@ -668,7 +729,9 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   var installHelp = document.getElementById("installHelp");
   var cardInstallBtn = document.getElementById("card-install-btn");
 
-  if (standalone) {
+  syncSetupVisibility();
+
+  if (standalone || localStorage.getItem("steward_line_installed") === "1") {
     cardInstallBtn.hidden = true;
     return;
   }
@@ -678,9 +741,11 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   }
 
   window.addEventListener("appinstalled", function(){
+    localStorage.setItem("steward_line_installed", "1");
     window.__deferredInstallPrompt = null;
     box.classList.remove("open");
     cardInstallBtn.hidden = true;
+    syncSetupVisibility();
     if (window.aaMaybeAsk) window.aaMaybeAsk();
   });
 
@@ -691,8 +756,10 @@ document.getElementById("send-form").addEventListener("submit", async function(e
       deferred.userChoice.then(function(choice){
         window.__deferredInstallPrompt = null;
         if (choice.outcome === "accepted") {
+          localStorage.setItem("steward_line_installed", "1");
           box.classList.remove("open");
           cardInstallBtn.hidden = true;
+          syncSetupVisibility();
           if (window.aaMaybeAsk) window.aaMaybeAsk();
         }
       });
