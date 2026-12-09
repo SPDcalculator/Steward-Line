@@ -1,496 +1,356 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Steward Line</title>
-  <meta name="description" content="Messages and account alerts from your shop steward." />
-  <meta name="theme-color" content="#0d1830" />
-  <meta name="color-scheme" content="dark" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Steward Line" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
-  <style>
-    html{-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box}
-    *,*:before,*:after{box-sizing:border-box}
-    body{margin:0;background:#0d1830;color:#f4efe2;font-family:'Barlow',Segoe UI,system-ui,-apple-system,sans-serif;min-height:100dvh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
-    h1,h2{font-family:'Barlow Condensed',Segoe UI,system-ui,sans-serif;letter-spacing:0.02em}
-    .app{max-width:720px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-    .topbar{position:sticky;top:0;z-index:5;background:#0d1830;border-bottom:1px solid #d7a727;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:12px}
-    .topbar h1{margin:0;color:#d7a727;font-size:clamp(24px, 6vw, 30px)}
-    main{padding:16px}
-    .tab-panel[hidden]{display:none !important}
-    .card{margin:0 0 12px;background:#16243f;border:1px solid #d7a727;border-radius:16px;padding:16px}
-    .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 14px;border:0;border-radius:12px;background:#d7a727;color:#102038;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
-    .btn-gold{background:#d7a727;color:#102038}
-    .btn-small{width:auto;min-height:38px;padding:6px 14px;font-size:14px;margin-top:0}
-    .btn-outline{background:transparent;border:2px solid #d7a727;color:#d7a727;margin-top:12px}
-    .btn-outline.btn-small{margin-top:0}
-    .card.setup h2{margin:0 0 10px;color:#d7a727;font-size:21px}
-    .toggle{display:flex;gap:10px;margin-bottom:12px}
-    .toggle-btn{flex:1;min-height:42px;border-radius:10px;border:1px solid #d7a727;background:#1e3156;color:#f4efe2;font-weight:600;font-size:15px;cursor:pointer}
-    .toggle-btn[aria-pressed="true"]{background:#d7a727;color:#102038}
-    .steps{padding-left:20px;font-size:14px;color:#c5c0b0;line-height:1.5}
-    .steps li{margin-bottom:6px}
-    .steps[hidden]{display:none !important}
-    .tip{font-size:14px;color:#c5c0b0;margin:12px 0}
-    .feed-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-    .feed-head h2{margin:0}
-    .feed .empty{text-align:center;color:#9aa3b8;padding:24px 0}
-    .msg-card{background:#16243f;border:1px solid #d7a727;border-radius:14px;padding:16px;margin-bottom:12px}
-    .msg-card.urgent{border-left:5px solid #c4362a}
-    .msg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
-    .msg-top h3{margin:0;color:#d7a727;font-size:18px}
-    .msg-date{font-size:12px;color:#9aa3b8;white-space:nowrap}
-    .msg-body{margin:0;white-space:pre-wrap;font-size:15px;line-height:1.45;color:#f4efe2}
-    .urgent-pill{display:inline-block;padding:2px 8px;border-radius:6px;background:#c4362a;color:#fff;font-size:11px;font-weight:700;margin-bottom:6px;text-transform:uppercase}
-    .label{display:block;margin:16px 0 6px;font-weight:600}
-    .input{width:100%;height:48px;border:1px solid #d7a727;border-radius:12px;padding:0 12px;color:#f4efe2;background:#16243f;font-size:16px;-webkit-appearance:none;appearance:none}
-    .acct-list{list-style:none;padding:0;margin:16px 0}
-    .card.repaired{border-left:4px solid #7dcea0}
-    .card.waiting{border-left:4px solid #c4362a}
-    .tag.wait{display:inline-block;padding:4px 8px;border-radius:6px;background:#c4362a;color:#fff;font-weight:bold;font-size:12px}
-    .tag.ok{color:#7dcea0}
-    .tag.closed{color:#ff8b84}
-    .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-    .top h2{margin:0;font-size:21px;line-height:1.25}
-    .top h2.closed{color:#ff8b84}
-    .side{flex-shrink:0}
-    .update{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;background:#d7a727;color:#102038;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;touch-action:manipulation}
-    .meta,.aka{margin:4px 0 0;color:#c5c0b0;font-size:14px}
-    .town-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:4px}
-    .town{margin:0;color:#c5c0b0;font-size:14px}
-    .note{margin-top:12px;background:#1e3156;border:1px solid #d7a727;border-radius:10px;padding:12px;white-space:pre-wrap;font-size:14px;word-break:break-word}
-    .note.warn{border-color:#c4362a;background:#2a1b26}
-    .note.repaired-note{color:#7dcea0;font-weight:700}
-    .rule{background:#16243f;border:1px solid #d7a727;border-radius:12px;padding:16px;margin-bottom:12px;white-space:pre-wrap;font-size:15px;line-height:1.45}
-    .rule:last-child{margin-bottom:0}
-    .rule-media{margin-top:12px;background:#ffffff;border-radius:10px;padding:10px;overflow:hidden}
-    .rule-media img{display:block;width:100%;max-width:100%;height:auto;border-radius:6px}
-    .cod-contacts{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-    .cod-contact{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1e3156;border:1px solid #d7a727;border-radius:8px;padding:10px 12px}
-    .cod-contact-name{font-weight:600;color:#f4efe2}
-    .call-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;background:#d7a727;color:#102038;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;touch-action:manipulation}
-    .form{display:flex;flex-direction:column;gap:12px}
-    .form textarea{height:120px;padding:12px}
-    .priority{border:1px solid #d7a727;border-radius:12px;padding:12px;display:flex;gap:20px;margin-top:4px}
-    .priority legend{margin:0;padding:0 6px}
-    .radio{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
-    .radio.urgent{color:#ff8b84}
-    .result{margin-top:8px;padding:12px;border-radius:10px;background:#1e3156;border:1px solid #d7a727;font-weight:600}
-    .badge{background:#c4362a;color:#fff;font-size:11px;padding:1px 6px;border-radius:999px;margin-left:4px}
-    .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0d1830;border-top:1px solid #d7a727;display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
-    .tabbar button{flex:1;min-height:48px;background:transparent;border:0;color:#c5c0b0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-    .tabbar button[aria-selected="true"]{color:#d7a727}
-    .tabbar svg{width:24px;height:24px;fill:currentColor;pointer-events:none}
-    .tabbar span{pointer-events:none}
-    .tabbar button[hidden]{display:none !important}
-    @media (max-width: 400px){
-      .top{flex-direction:column;align-items:stretch}
-      .update{justify-content:center}
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1830">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Steward Line</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:#0d1830;color:#f4efe2;font-family:Segoe UI,system-ui,-apple-system,sans-serif;min-height:100dvh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+.app{max-width:720px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.topbar{position:sticky;top:0;z-index:5;background:#0d1830;border-bottom:1px solid #d7a727;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:12px}
+.topbar h1{margin:0;color:#d7a727;font-size:clamp(22px, 6vw, 28px)}
+main{padding:16px}
+.tab-panel[hidden]{display:none !important}
+.card{margin:0 0 12px;background:#16243f;border:1px solid #d7a727;border-radius:16px;padding:16px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 14px;border:0;border-radius:12px;background:#d7a727;color:#102038;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+.btn-outline{background:transparent;border:2px solid #d7a727;color:#d7a727;margin-top:12px}
+.card.setup{border:2px solid #d7a727;margin-bottom:16px}
+.card.setup h2{margin:0 0 8px;color:#d7a727;font-size:20px}
+.setup-warn{margin:0 0 12px;padding:10px 12px;background:#2a1b24;border-left:4px solid #c4362a;border-radius:8px;color:#ffb4ae;font-size:14px;font-weight:600;line-height:1.4}
+.setup-sub{margin:12px 0 6px;color:#d7a727;font-size:15px;font-weight:700}
+.steps{padding-left:20px;margin:0 0 10px;font-size:14px;color:#c5c0b0;line-height:1.45}
+.steps li{margin-bottom:6px}
+.steps strong{color:#f4efe2}
+.tip{font-size:13px;color:#c5c0b0;margin:10px 0 0}
+.feed-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.feed-head h2{margin:0}
+.feed .empty{text-align:center;color:#9aa3b8;padding:24px 0}
+.label{display:block;margin:16px 0 6px;font-weight:600}
+.input{width:100%;height:48px;border:1px solid #d7a727;border-radius:12px;padding:0 12px;color:#f4efe2;background:#16243f;font-size:16px;-webkit-appearance:none;appearance:none}
+.acct-list{list-style:none;padding:0;margin:16px 0}
+.card.repaired{border-left:4px solid #7dcea0}
+.card.waiting{border-left:4px solid #c4362a}
+.tag.wait{display:inline-block;padding:4px 8px;border-radius:6px;background:#c4362a;color:#fff;font-weight:bold;font-size:12px}
+.tag.ok{color:#7dcea0}
+.tag.closed{color:#ff8b84}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.top h2{margin:0;font-size:20px;line-height:1.25}
+.top h2.closed{color:#ff8b84}
+.side{flex-shrink:0}
+.update{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;background:#d7a727;color:#102038;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+.meta,.aka{margin:4px 0 0;color:#c5c0b0;font-size:14px}
+.town-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:4px}
+.town{margin:0;color:#c5c0b0;font-size:14px}
+.note{margin-top:12px;background:#1e3156;border-radius:8px;padding:12px;white-space:pre-wrap;font-size:14px;word-break:break-word}
+.note.repaired-note{color:#7dcea0;font-weight:700}
+.rule{background:#16243f;border:1px solid #d7a727;border-radius:12px;padding:16px;margin-bottom:12px;white-space:pre-wrap;font-size:14px}
+.rule:last-child{margin-bottom:0}
+.rule-media{margin-top:12px;background:#ffffff;border-radius:10px;padding:10px;overflow:hidden}
+.rule-media img{display:block;width:100%;max-width:100%;height:auto;border-radius:6px}
+.cod-contacts{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.cod-contact{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1e3156;border-radius:8px;padding:10px 12px}
+.cod-contact-name{font-weight:600;color:#f4efe2}
+.call-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;background:#d7a727;color:#102038;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+.form{display:flex;flex-direction:column;gap:12px}
+.form textarea{height:120px;padding:12px}
+.priority{display:flex;gap:16px;margin-top:8px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0d1830;border-top:1px solid #d7a727;display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;min-height:48px;background:transparent;border:0;color:#c5c0b0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.tabbar button[aria-selected="true"]{color:#d7a727}
+.tabbar svg{width:24px;height:24px;fill:currentColor;pointer-events:none}
+.tabbar span{pointer-events:none}
+.tabbar button[hidden]{display:none !important}
+@media (max-width: 400px){
+  .top{flex-direction:column;align-items:stretch}
+  .update{justify-content:center}
+}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <span class="mark" aria-hidden="true"><i></i><i></i></span>
-      <h1>Steward Line</h1>
-    </header>
+<div class="app">
+<header class="topbar">
+<h1>Steward Line</h1>
+</header>
+<main>
+<!-- MESSAGES -->
+<section id="tab-messages" class="tab-panel">
+<div class="card setup" id="setup-card">
+<h2>Get Alerts on This Phone</h2>
+<p class="setup-warn">You must complete these steps to turn on alerts—if you don't, you will not receive messages or updates on this phone.</p>
 
-    <main>
-      <!-- MESSAGES -->
-      <section id="tab-messages" class="tab-panel" aria-labelledby="tabbtn-messages">
-        <div id="install-card" class="card setup">
-          <h2>Step 1: Put this app on your phone</h2>
-          <div class="toggle" role="group" aria-label="Choose your phone">
-            <button type="button" class="toggle-btn" data-os="ios" aria-pressed="true">iPhone</button>
-            <button type="button" class="toggle-btn" data-os="android" aria-pressed="false">Android</button>
-          </div>
-          <ol class="steps" data-steps="ios">
-            <li>Open this page in <strong>Safari</strong>, the blue compass app. If this page opened in a different app, copy the link and paste it into Safari.</li>
-            <li>Tap the <strong>Share</strong> button (square with arrow up) at the bottom of the screen. If you don't see it, tap the three dots first.</li>
-            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-            <li>Tap <strong>Add</strong> in the top right.</li>
-            <li>Close Safari. Open the app from the new icon you just installed on your Home Screen.</li>
-          </ol>
-          <ol class="steps" data-steps="android" hidden>
-            <li>Open this page in <strong>Chrome</strong>.</li>
-            <li>Tap the <strong>three dots</strong> in the top right corner.</li>
-            <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-            <li>Tap <strong>Install</strong> or <strong>Add</strong>.</li>
-            <li>Open the app from the new icon you just installed on your home screen.</li>
-          </ol>
-          <p class="tip"><strong>Important:</strong> open the app from the new icon, not from the browser. Then do Step 2 below.</p>
-          <button type="button" id="hide-install" class="btn btn-outline">I did this. Hide these steps</button>
-        </div>
+<div class="setup-sub">iPhone (Apple / Safari)</div>
+<ol class="steps">
+<li>Open this page in <strong>Safari</strong>.</li>
+<li>Tap the <strong>Share</strong> button at the bottom of the screen (square with an arrow pointing up).</li>
+<li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Allow</strong> when asked for notifications.</li>
+</ol>
 
-        <div id="push-card" class="card setup">
-          <h2>Step 2: Get alerts on this phone when a new message is sent.</h2>
-          <button type="button" id="push-on" class="btn btn-gold">Turn on</button>
-          <p id="push-status" class="note" role="status" aria-live="polite" hidden></p>
-          <div id="push-denied" class="note warn" hidden>
-            <p><strong>Alerts are blocked on this phone.</strong> To turn them back on:</p>
-            <p><strong>iPhone:</strong> open Settings, tap Notifications, tap Steward Line, and turn on Allow Notifications.</p>
-            <p><strong>Android:</strong> open Settings, tap Apps, tap Steward Line (or Chrome), tap Notifications, and turn them on.</p>
-            <p>Then come back here and tap Turn on.</p>
-          </div>
-        </div>
+<div class="setup-sub">Android (Chrome)</div>
+<ol class="steps">
+<li>Open this page in <strong>Chrome</strong>.</li>
+<li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
+<li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Allow</strong> when asked for notifications.</li>
+</ol>
 
-        <div class="feed-head">
-          <h2>Messages</h2>
-          <button type="button" id="refresh" class="btn btn-small btn-outline">Refresh</button>
-        </div>
-        <div id="feed" class="feed" aria-live="polite">
-          <p class="empty">Loading messages…</p>
-        </div>
-      </section>
+<button type="button" id="enable-alerts-btn" class="btn">Enable Alerts Now</button>
+<p class="tip" id="alerts-status">After installing to your Home Screen, tap Enable Alerts Now and choose Allow.</p>
+</div>
 
-      <!-- ACCOUNT ALERTS -->
-      <section id="tab-accounts" class="tab-panel" aria-labelledby="tabbtn-accounts" hidden>
-        <h2>Account Alerts</h2>
-        <label for="acct-search" class="label">Search by name or number</label>
-        <input id="acct-search" class="input" type="search" inputmode="search" autocomplete="off" placeholder="Type a name or number" />
-        <button type="button" id="show-all" class="btn btn-outline" aria-pressed="false">Show all accounts</button>
-        <ul id="acct-list" class="acct-list"></ul>
-        <p id="acct-msg" class="empty" hidden></p>
-      </section>
+<div class="feed-head">
+<h2>Messages</h2>
+<button type="button" id="refresh" class="btn btn-outline" style="width:auto;margin-top:0">Refresh</button>
+</div>
+<div id="feed" class="feed"><p class="empty">No active messages.</p></div>
+</section>
 
-      <!-- DRIVER'S RULES -->
-      <section id="tab-rules" class="tab-panel" aria-labelledby="tabbtn-rules" hidden>
-        <h2>Driver's Rules</h2>
-        <div id="rules-box"></div>
-      </section>
+<!-- ACCOUNT ALERTS -->
+<section id="tab-accounts" class="tab-panel" hidden>
+<h2>Account Alerts</h2>
+<label for="acct-search" class="label">Search by Account Name or Number</label>
+<input id="acct-search" class="input" type="search" placeholder="Type an Account Name or Number" />
+<button type="button" id="show-all" class="btn btn-outline">Show All Accounts</button>
+<div id="acct-list"></div>
+</section>
 
-      <!-- SEND (HIDDEN BY DEFAULT) -->
-      <section id="tab-send" class="tab-panel" aria-labelledby="tabbtn-send" hidden>
-        <h2>Send a message</h2>
-        <p class="note">For the steward only. This sends an alert to every phone that has alerts turned on.</p>
-        <form id="send-form" class="form" novalidate>
-          <label class="label" for="s-password">Steward password</label>
-          <input class="input" id="s-password" name="password" type="password" autocomplete="current-password" required />
+<!-- DRIVER'S RULES -->
+<section id="tab-rules" class="tab-panel" hidden>
+<h2>Driver's Rules</h2>
+<div id="rules-box"></div>
+</section>
 
-          <label class="label" for="s-title">Title</label>
-          <input class="input" id="s-title" name="title" type="text" maxlength="120" required placeholder="Short headline" />
+<!-- SEND (HIDDEN BY DEFAULT) -->
+<section id="tab-send" class="tab-panel" hidden>
+<h2>Send a Message</h2>
+<p class="note">For the steward only.</p>
+<form id="send-form" class="form">
+<label class="label">Steward Password</label>
+<input class="input" id="s-password" type="password" required />
+<label class="label">Title</label>
+<input class="input" id="s-title" type="text" required />
+<label class="label">Message</label>
+<textarea class="input" id="s-body" required></textarea>
+<button type="submit" class="btn">Send to Everyone</button>
+</form>
+</section>
+</main>
+<nav class="tabbar" role="tablist">
+<button type="button" role="tab" id="tabbtn-messages" aria-selected="true" data-tab="messages">
+<svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z" /></svg>
+<span>Messages</span>
+</button>
+<button type="button" role="tab" id="tabbtn-accounts" aria-selected="false" data-tab="accounts">
+<svg viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12h-6v-7H9v7z" /></svg>
+<span>Account Alerts</span>
+</button>
+<button type="button" role="tab" id="tabbtn-rules" aria-selected="false" data-tab="rules">
+<svg viewBox="0 0 24 24"><path d="M16 4h-1.18A3 3 0 0 0 12 2a3 3 0 0 0-2.82 2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4 14H8v-2h8v2zm0-4H8v-2h8v2zm0-4H8V8h8v2z" /></svg>
+<span>Driver's Rules</span>
+</button>
+<button type="button" role="tab" id="tabbtn-send" aria-selected="false" data-tab="send" hidden style="display:none">
+<svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
+<span>Send</span>
+</button>
+</nav>
+</div>
+<script>
+const DATA = {
+  "accounts": [
+    {"id": "the-vine", "name": "The Vine", "aka": "", "accountNumber": "P1458", "address": "75 Morrell St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Repaired.\nDecember 4, 2026"]},
+    {"id": "luna-lounge", "name": "Luna Lounge", "aka": "", "accountNumber": "L2800", "address": "460 State St", "county": "Middlesex", "town": "Perth Amboy", "closed": false, "repaired": false, "notes": ["October 17, 2024\nDo not go into basement."]},
+    {"id": "gozam-bar", "name": "Gozam Bar", "aka": "Formerly Tony's Bar", "accountNumber": "T5022", "address": "200 Hall Ave", "county": "Middlesex", "town": "Perth Amboy", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "tequila-house", "name": "Tequila House", "aka": "", "accountNumber": "G0582", "address": "284 Remsen Ave", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into the basement."]},
+    {"id": "what-a-knight", "name": "What A Knight", "aka": "", "accountNumber": "M9568", "address": "186 Hamilton St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "centrada", "name": "SHO Asian Table", "aka": "Formerly Centrada", "accountNumber": "J0952", "address": "8 W Front St", "county": "Monmouth", "town": "Red Bank", "closed": false, "repaired": false, "notes": ["All deliveries will continue to go through the front door."]},
+    {"id": "water-wine", "name": "Water & Wine", "aka": "", "accountNumber": "W4070", "address": "141 Stirling Rd", "county": "Somerset", "town": "Watchung", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "matiz", "name": "Matiz Shore House", "aka": "", "accountNumber": "S7254", "address": "100 Brighton Ave", "county": "Monmouth", "town": "Long Branch", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "krauszers", "name": "Krauszer's Food & Liquor", "aka": "", "accountNumber": "O6210", "address": "200 North Broadway", "county": "Middlesex", "town": "South Amboy", "closed": false, "repaired": false, "notes": ["Do not stack on the platform in the basement."]},
+    {"id": "garys-bernardsville", "name": "Gary's Wine & Marketplace", "aka": "", "accountNumber": "C3115", "address": "100 Morristown Rd", "county": "Somerset", "town": "Bernardsville", "closed": false, "repaired": false, "notes": ["Delivery instructions received from account:\n\"One hand truck is to enter the building at a time. The next hand truck can't enter the building until the last hand truck is put away. This includes the shelf, bulk storage and fridge.\"\nThe customer was notified we'll not be able to adhere to these specific delivery instructions."]},
+    {"id": "la-famosa", "name": "La Famosa Bar", "aka": "", "accountNumber": "C7910", "address": "117 Remsen Ave", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["October 15, 2026\nDo not go into the basement."]},
+    {"id": "our-house", "name": "Our House Restaurant", "aka": "", "accountNumber": "O8280", "address": "420 Adelphia Rd", "county": "Monmouth", "town": "Farmingdale", "closed": false, "repaired": false, "notes": ["Repaired.\nDecember 8, 2026"], "waiting": false},
+    {"id": "moores-tavern", "name": "Moore's Tavern & Sports Bar", "aka": "", "accountNumber": "M7124", "address": "402 W Main St", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["November 8, 2026\nDeliveries will be left at bottom of ramp."]},
+    {"id": "parkway-liquors", "name": "Parkway Liquor Store", "aka": "", "accountNumber": "P1998", "address": "971 Memorial Pkwy", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["DO NOT stack on shelves."]},
+    {"id": "the-cabin", "name": "The Cabin Restaurant", "aka": "", "accountNumber": "C0175", "address": "984 Route 33", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["Repaired.\nNovember 18, 2026"]},
+    {"id": "cancun-bar", "name": "Cancun Bar", "aka": "", "accountNumber": "D9184", "address": "120 French St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into the basement."]},
+    {"id": "majestic-lanes", "name": "Majestic Lanes Bowling", "aka": "", "accountNumber": "M1040", "address": "525 Route 9", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["All deliveries will be left outside of the cooler."]},
+    {"id": "bar-anticipation", "name": "Bar Anticipation", "aka": "", "accountNumber": "B0960", "address": "703 16th Ave", "county": "Monmouth", "town": "Belmar", "closed": false, "repaired": false, "notes": ["No deliveries into the small basement."]},
+    {"id": "flynns", "name": "Flynn's Catering", "aka": "", "accountNumber": "F5060", "address": "341 Pursel St", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "kofc-port-reading", "name": "Knights of Columbus", "aka": "", "accountNumber": "K0765", "address": "290 Old Road", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["Do not go upstairs."]},
+    {"id": "court-tavern", "name": "The Court Tavern", "aka": "", "accountNumber": "C7824", "address": "124 Church St", "county": "Middlesex", "town": "New Brunswick", "closed": true, "repaired": false, "notes": ["Do not go upstairs."]},
+    {"id": "red-wolf", "name": "Red Wolfe Inn", "aka": "", "accountNumber": "R3525", "address": "130 Route 519", "county": "Warren", "town": "Belvidere", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "idle-hour", "name": "Idle Hour Bar & Grill", "aka": "", "accountNumber": "I0674", "address": "2600 Route 88", "county": "Ocean", "town": "Point Pleasant", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "social-trenton", "name": "Trenton Social", "aka": "", "accountNumber": "C3000", "address": "449 S Broad St", "county": "Mercer", "town": "Trenton", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "wittys", "name": "Witty's Liquors", "aka": "", "accountNumber": "W8360", "address": "478 Old Bridge Tpke", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "angelinas", "name": "Angelina's Tavern", "aka": "", "accountNumber": "F4140", "address": "2501 Plainfield Ave", "county": "Middlesex", "town": "South Plainfield", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "tap-house", "name": "Spring Lake Tap House", "aka": "", "accountNumber": "C2415", "address": "810 Route 71", "county": "Monmouth", "town": "Spring Lake", "closed": false, "repaired": false, "notes": ["If the cooler is flooded or a mess, the beer is to be left outside."]},
+    {"id": "twenty-20", "name": "Twenty/20 Taphouse", "aka": "", "accountNumber": "S7001", "address": "18 Cedar Grove Ln", "county": "Somerset", "town": "Franklin", "closed": false, "repaired": false, "notes": ["If the elevator is broken we are not using the staircase to go into the basement."]},
+    {"id": "reef-barrel", "name": "Reef & Barrel", "aka": "", "accountNumber": "E1666", "address": "153 Sea Girt Ave", "county": "Monmouth", "town": "Sea Girt", "closed": false, "repaired": false, "notes": ["All kegs will be left outside of the cooler."]},
+    {"id": "calloways", "name": "Calloway's Restaurant & Bar", "aka": "", "accountNumber": "S5425", "address": "597 Main St", "county": "Ocean", "town": "Eagleswood", "closed": false, "repaired": false, "notes": ["If the staircase is slippery or the basement is flooded, do not go downstairs."]},
+    {"id": "brothers", "name": "The Brothers Restaurant", "aka": "", "accountNumber": "B8360", "address": "188 W Front St", "county": "Monmouth", "town": "Red Bank", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
+    {"id": "englishtown-liquors", "name": "Englishtown Liquors & Convenience Store", "aka": "", "accountNumber": "E8624", "address": "4 Tennent Ave", "county": "Monmouth", "town": "Englishtown", "closed": false, "repaired": false, "notes": ["Stack product only in areas of the cooler that are hand truck accessible."]},
+    {"id": "bay-head-yacht", "name": "Bay Head Yacht Club", "aka": "", "accountNumber": "B1760", "address": "111 Metcalfe St", "county": "Ocean", "town": "Bay Head", "closed": false, "repaired": false, "notes": ["They will come out with the golf cart to take the delivery."]},
+    {"id": "ria-mar", "name": "Ria Mar", "aka": "", "accountNumber": "R4125", "address": "25 Whitehead Ave", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not stack on platform."]},
+    {"id": "haileys-harp", "name": "Hailey's Harp & Pub", "aka": "", "accountNumber": "D9408", "address": "400 Main St", "county": "Middlesex", "town": "Metuchen", "closed": false, "repaired": false, "notes": ["All product will be left outside cooler."]},
+    {"id": "bond-street", "name": "Bond Street Bar and Grill", "aka": "", "accountNumber": "F1564", "address": "208 Bond St", "county": "Monmouth", "town": "Asbury Park", "closed": false, "repaired": false, "notes": ["November 25, 2026\nInside staircase steps need to be repaired. Account notified."], "waiting": true},
+    {"id": "lacey-moose", "name": "Lacey Moose", "aka": "", "accountNumber": "L0484", "address": "305 Route 9", "county": "Ocean", "town": "Forked River", "closed": false, "repaired": false, "notes": ["October 26, 2026\nCooler floor needs to be repaired. Account notified."], "waiting": true},
+    {"id": "zacharys-long-branch", "name": "Zachary's", "aka": "", "accountNumber": "C0850", "address": "71 Oceanport Ave", "county": "Monmouth", "town": "West Long Branch", "closed": false, "repaired": false, "notes": ["October 15, 2026\nStaircase needs repairs."], "waiting": true}
+  ],
+  "rules": [
+    "No driver or helper should be required to place products on, under, or above shelves, on top of racking, or below racking at a height less than 7 feet.",
+    "Only deliver to locations accessible by hand truck.",
+    "Do not use unsafe staircases, ramps, or floors that could lead to slips or injuries.",
+    "Do not pack out, open cases, or take six-packs or 12-packs out of trays.",
+    "Customer requests to mix and match products on a delivery will not be honored. We are not required to do this.",
+    "Do not exchange breakage for a good case at a customer's request. Broken product cannot be swapped for good product on the truck. Customers can contact their salesman for credits.",
+    "Do not stack kegs on plastic rings or rollers.",
+    "CODs: All CODs must be collected at the time of delivery. If there is an issue collecting payment, contact one of the contacts below before leaving the account."
+  ],
+  "codContacts": [
+    {"name": "Contact Name 1", "phone": "732-555-0101"},
+    {"name": "Contact Name 2", "phone": "732-555-0102"}
+  ]
+};
 
-          <label class="label" for="s-body">Message</label>
-          <textarea class="input" id="s-body" name="body" rows="5" maxlength="2000" required placeholder="What do drivers need to know?"></textarea>
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 
-          <fieldset class="priority">
-            <legend class="label">Priority</legend>
-            <label class="radio"><input type="radio" name="priority" value="normal" checked /> Normal</label>
-            <label class="radio urgent"><input type="radio" name="priority" value="urgent" /> Urgent</label>
-          </fieldset>
+// Secret link check
+const params = new URLSearchParams(window.location.search);
+const sendBtn = document.getElementById("tabbtn-send");
+if (params.get("admin") === "secret") {
+  sendBtn.hidden = false;
+  sendBtn.style.display = "flex";
+} else {
+  sendBtn.hidden = true;
+  sendBtn.style.display = "none";
+}
 
-          <button type="submit" id="send-btn" class="btn btn-gold btn-block">Send to everyone</button>
-          <div id="send-result" class="result" role="status" aria-live="polite" hidden></div>
-        </form>
-      </section>
-    </main>
-
-    <nav class="tabbar" role="tablist" aria-label="Sections">
-      <button type="button" role="tab" id="tabbtn-messages" aria-selected="true" data-tab="messages" aria-controls="tab-messages">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z" /></svg>
-        <span>Messages</span><b id="unread-badge" class="badge" hidden></b>
-      </button>
-      <button type="button" role="tab" id="tabbtn-accounts" aria-selected="false" data-tab="accounts" aria-controls="tab-accounts">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12h-6v-7H9v7z" /></svg>
-        <span>Account Alerts</span>
-      </button>
-      <button type="button" role="tab" id="tabbtn-rules" aria-selected="false" data-tab="rules" aria-controls="tab-rules">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h-1.18A3 3 0 0 0 12 2a3 3 0 0 0-2.82 2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4 14H8v-2h8v2zm0-4H8v-2h8v2zm0-4H8V8h8v2z" /></svg>
-        <span>Driver's Rules</span>
-      </button>
-      <button type="button" role="tab" id="tabbtn-send" aria-selected="false" data-tab="send" aria-controls="tab-send" hidden style="display:none">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
-        <span>Send</span>
-      </button>
-    </nav>
-  </div>
-
-  <script>
-  const DATA = {
-    "accounts": [
-      {"id": "the-vine", "name": "The Vine", "aka": "", "accountNumber": "P1458", "address": "75 Morrell St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Repaired.\nDecember 4, 2026"]},
-      {"id": "luna-lounge", "name": "Luna Lounge", "aka": "", "accountNumber": "L2800", "address": "460 State St", "county": "Middlesex", "town": "Perth Amboy", "closed": false, "repaired": false, "notes": ["October 17, 2024\nDo not go into basement."]},
-      {"id": "gozam-bar", "name": "Gozam Bar", "aka": "Formerly Tony's Bar", "accountNumber": "T5022", "address": "200 Hall Ave", "county": "Middlesex", "town": "Perth Amboy", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "tequila-house", "name": "Tequila House", "aka": "", "accountNumber": "G0582", "address": "284 Remsen Ave", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into the basement."]},
-      {"id": "what-a-knight", "name": "What A Knight", "aka": "", "accountNumber": "M9568", "address": "186 Hamilton St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "centrada", "name": "SHO Asian Table", "aka": "Formerly Centrada", "accountNumber": "J0952", "address": "8 W Front St", "county": "Monmouth", "town": "Red Bank", "closed": false, "repaired": false, "notes": ["All deliveries will continue to go through the front door."]},
-      {"id": "water-wine", "name": "Water & Wine", "aka": "", "accountNumber": "W4070", "address": "141 Stirling Rd", "county": "Somerset", "town": "Watchung", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "matiz", "name": "Matiz Shore House", "aka": "", "accountNumber": "S7254", "address": "100 Brighton Ave", "county": "Monmouth", "town": "Long Branch", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "krauszers", "name": "Krauszer's Food & Liquor", "aka": "", "accountNumber": "O6210", "address": "200 North Broadway", "county": "Middlesex", "town": "South Amboy", "closed": false, "repaired": false, "notes": ["Do not stack on the platform in the basement."]},
-      {"id": "garys-bernardsville", "name": "Gary's Wine & Marketplace", "aka": "", "accountNumber": "C3115", "address": "100 Morristown Rd", "county": "Somerset", "town": "Bernardsville", "closed": false, "repaired": false, "notes": ["Delivery instructions received from account:\n\"One hand truck is to enter the building at a time. The next hand truck can't enter the building until the last hand truck is put away. This includes the shelf, bulk storage and fridge.\"\nThe customer was notified we'll not be able to adhere to these specific delivery instructions."]},
-      {"id": "la-famosa", "name": "La Famosa Bar", "aka": "", "accountNumber": "C7910", "address": "117 Remsen Ave", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["October 15, 2026\nDo not go into the basement."]},
-      {"id": "our-house", "name": "Our House Restaurant", "aka": "", "accountNumber": "O8280", "address": "420 Adelphia Rd", "county": "Monmouth", "town": "Farmingdale", "closed": false, "repaired": false, "notes": ["Repaired.\nDecember 8, 2026"], "waiting": false},
-      {"id": "moores-tavern", "name": "Moore's Tavern & Sports Bar", "aka": "", "accountNumber": "M7124", "address": "402 W Main St", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["November 8, 2026\nDeliveries will be left at bottom of ramp."]},
-      {"id": "parkway-liquors", "name": "Parkway Liquor Store", "aka": "", "accountNumber": "P1998", "address": "971 Memorial Pkwy", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["DO NOT stack on shelves."]},
-      {"id": "the-cabin", "name": "The Cabin Restaurant", "aka": "", "accountNumber": "C0175", "address": "984 Route 33", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["Repaired.\nNovember 18, 2026"]},
-      {"id": "cancun-bar", "name": "Cancun Bar", "aka": "", "accountNumber": "D9184", "address": "120 French St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into the basement."]},
-      {"id": "majestic-lanes", "name": "Majestic Lanes Bowling", "aka": "", "accountNumber": "M1040", "address": "525 Route 9", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["All deliveries will be left outside of the cooler."]},
-      {"id": "bar-anticipation", "name": "Bar Anticipation", "aka": "", "accountNumber": "B0960", "address": "703 16th Ave", "county": "Monmouth", "town": "Belmar", "closed": false, "repaired": false, "notes": ["No deliveries into the small basement."]},
-      {"id": "flynns", "name": "Flynn's Catering", "aka": "", "accountNumber": "F5060", "address": "341 Pursel St", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "kofc-port-reading", "name": "Knights of Columbus", "aka": "", "accountNumber": "K0765", "address": "290 Old Road", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["Do not go upstairs."]},
-      {"id": "court-tavern", "name": "The Court Tavern", "aka": "", "accountNumber": "C7824", "address": "124 Church St", "county": "Middlesex", "town": "New Brunswick", "closed": true, "repaired": false, "notes": ["Do not go upstairs."]},
-      {"id": "red-wolf", "name": "Red Wolfe Inn", "aka": "", "accountNumber": "R3525", "address": "130 Route 519", "county": "Warren", "town": "Belvidere", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "idle-hour", "name": "Idle Hour Bar & Grill", "aka": "", "accountNumber": "I0674", "address": "2600 Route 88", "county": "Ocean", "town": "Point Pleasant", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "social-trenton", "name": "Trenton Social", "aka": "", "accountNumber": "C3000", "address": "449 S Broad St", "county": "Mercer", "town": "Trenton", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "wittys", "name": "Witty's Liquors", "aka": "", "accountNumber": "W8360", "address": "478 Old Bridge Tpke", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "angelinas", "name": "Angelina's Tavern", "aka": "", "accountNumber": "F4140", "address": "2501 Plainfield Ave", "county": "Middlesex", "town": "South Plainfield", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "tap-house", "name": "Spring Lake Tap House", "aka": "", "accountNumber": "C2415", "address": "810 Route 71", "county": "Monmouth", "town": "Spring Lake", "closed": false, "repaired": false, "notes": ["If the cooler is flooded or a mess, the beer is to be left outside."]},
-      {"id": "twenty-20", "name": "Twenty/20 Taphouse", "aka": "", "accountNumber": "S7001", "address": "18 Cedar Grove Ln", "county": "Somerset", "town": "Franklin", "closed": false, "repaired": false, "notes": ["If the elevator is broken we are not using the staircase to go into the basement."]},
-      {"id": "reef-barrel", "name": "Reef & Barrel", "aka": "", "accountNumber": "E1666", "address": "153 Sea Girt Ave", "county": "Monmouth", "town": "Sea Girt", "closed": false, "repaired": false, "notes": ["All kegs will be left outside of the cooler."]},
-      {"id": "calloways", "name": "Calloway's Restaurant & Bar", "aka": "", "accountNumber": "S5425", "address": "597 Main St", "county": "Ocean", "town": "Eagleswood", "closed": false, "repaired": false, "notes": ["If the staircase is slippery or the basement is flooded, do not go downstairs."]},
-      {"id": "brothers", "name": "The Brothers Restaurant", "aka": "", "accountNumber": "B8360", "address": "188 W Front St", "county": "Monmouth", "town": "Red Bank", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-      {"id": "englishtown-liquors", "name": "Englishtown Liquors & Convenience Store", "aka": "", "accountNumber": "E8624", "address": "4 Tennent Ave", "county": "Monmouth", "town": "Englishtown", "closed": false, "repaired": false, "notes": ["Stack product only in areas of the cooler that are hand truck accessible."]},
-      {"id": "bay-head-yacht", "name": "Bay Head Yacht Club", "aka": "", "accountNumber": "B1760", "address": "111 Metcalfe St", "county": "Ocean", "town": "Bay Head", "closed": false, "repaired": false, "notes": ["They will come out with the golf cart to take the delivery."]},
-      {"id": "ria-mar", "name": "Ria Mar", "aka": "", "accountNumber": "R4125", "address": "25 Whitehead Ave", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not stack on platform."]},
-      {"id": "haileys-harp", "name": "Hailey's Harp & Pub", "aka": "", "accountNumber": "D9408", "address": "400 Main St", "county": "Middlesex", "town": "Metuchen", "closed": false, "repaired": false, "notes": ["All product will be left outside cooler."]},
-      {"id": "bond-street", "name": "Bond Street Bar and Grill", "aka": "", "accountNumber": "F1564", "address": "208 Bond St", "county": "Monmouth", "town": "Asbury Park", "closed": false, "repaired": false, "notes": ["November 25, 2026\nInside staircase steps need to be repaired. Account notified."], "waiting": true},
-      {"id": "lacey-moose", "name": "Lacey Moose", "aka": "", "accountNumber": "L0484", "address": "305 Route 9", "county": "Ocean", "town": "Forked River", "closed": false, "repaired": false, "notes": ["October 26, 2026\nCooler floor needs to be repaired. Account notified."], "waiting": true},
-      {"id": "zacharys-long-branch", "name": "Zachary's", "aka": "", "accountNumber": "C0850", "address": "71 Oceanport Ave", "county": "Monmouth", "town": "West Long Branch", "closed": false, "repaired": false, "notes": ["October 15, 2026\nStaircase needs repairs."], "waiting": true}
-    ],
-    "rules": [
-      "No driver or helper should be required to place products on, under, or above shelves, on top of racking, or below racking at a height less than 7 feet.",
-      "Only deliver to locations accessible by hand truck.",
-      "Do not use unsafe staircases, ramps, or floors that could lead to slips or injuries.",
-      "Do not pack out, open cases, or take six-packs or 12-packs out of trays.",
-      "Customer requests to mix and match products on a delivery will not be honored. We are not required to do this.",
-      "Do not exchange breakage for a good case at a customer's request. Broken product cannot be swapped for good product on the truck. Customers can contact their salesman for credits.",
-      "Do not stack kegs on plastic rings or rollers.",
-      "CODs: All CODs must be collected at the time of delivery. If there is an issue collecting payment, contact one of the contacts below before leaving the account."
-    ],
-    "codContacts": [
-      {"name": "Contact Name 1", "phone": "732-555-0101"},
-      {"name": "Contact Name 2", "phone": "732-555-0102"}
-    ]
-  };
-
-  function esc(s) {
-    return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-  }
-
-  // 1. Secret Link Check (?admin=secret)
-  const params = new URLSearchParams(window.location.search);
-  const sendBtn = document.getElementById("tabbtn-send");
-  if (params.get("admin") === "secret") {
-    sendBtn.hidden = false;
-    sendBtn.style.display = "flex";
-  } else {
-    sendBtn.hidden = true;
-    sendBtn.style.display = "none";
-  }
-
-  // 2. Navigation
-  function switchTab(tabName) {
-    document.querySelectorAll(".tabbar button").forEach(b => {
-      b.setAttribute("aria-selected", b.dataset.tab === tabName ? "true" : "false");
-    });
-    document.querySelectorAll(".tab-panel").forEach(p => {
-      p.hidden = (p.id !== "tab-" + tabName);
-    });
-  }
-
-  document.querySelectorAll(".tabbar button").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      switchTab(btn.dataset.tab);
-    });
+// Navigation
+function switchTab(tabName) {
+  document.querySelectorAll(".tabbar button").forEach(b => {
+    b.setAttribute("aria-selected", b.dataset.tab === tabName ? "true" : "false");
   });
-
-  // 3. Step 1: First-time Install Alert & iPhone / Android Toggle
-  const installCard = document.getElementById("install-card");
-  if (localStorage.getItem("steward_hide_install") === "1" || window.matchMedia("(display-mode: standalone)").matches) {
-    installCard.hidden = true;
-  }
-
-  document.querySelectorAll(".toggle-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const targetOs = btn.dataset.os;
-      document.querySelectorAll(".toggle-btn").forEach(b => {
-        b.setAttribute("aria-pressed", b.dataset.os === targetOs ? "true" : "false");
-      });
-      document.querySelectorAll(".steps").forEach(list => {
-        list.hidden = (list.dataset.steps !== targetOs);
-      });
-    });
+  document.querySelectorAll(".tab-panel").forEach(p => {
+    p.hidden = (p.id !== "tab-" + tabName);
   });
+}
 
-  document.getElementById("hide-install").addEventListener("click", () => {
-    localStorage.setItem("steward_hide_install", "1");
-    installCard.hidden = true;
-  });
-
-  // 4. Step 2: Push Notification Alerts Setup
-  const pushCard = document.getElementById("push-card");
-  const pushStatus = document.getElementById("push-status");
-  const pushDenied = document.getElementById("push-denied");
-
-  if ("Notification" in window && Notification.permission === "granted") {
-    pushCard.hidden = true;
-  }
-
-  document.getElementById("push-on").addEventListener("click", async () => {
-    if (!("Notification" in window)) {
-      pushStatus.hidden = false;
-      pushStatus.textContent = "This browser does not support push notifications. Make sure you added the app to your Home Screen first.";
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    if (perm === "granted") {
-      pushDenied.hidden = true;
-      pushStatus.hidden = false;
-      pushStatus.textContent = "Alerts are turned on for this phone.";
-      setTimeout(() => { pushCard.hidden = true; }, 2000);
-    } else if (perm === "denied") {
-      pushDenied.hidden = false;
-      pushStatus.hidden = true;
-    }
-  });
-
-  // 5. Messages Feed & Persistence (works with /app.js backend if present, plus localStorage fallback)
-  const feedEl = document.getElementById("feed");
-
-  function loadStoredMessages() {
-    try {
-      return JSON.parse(localStorage.getItem("steward_messages") || "[]");
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function renderMessages() {
-    const msgs = loadStoredMessages();
-    if (!msgs.length) {
-      feedEl.innerHTML = '<p class="empty">No active messages.</p>';
-      return;
-    }
-    feedEl.innerHTML = msgs.map(m => {
-      const urgentBadge = m.priority === "urgent" ? '<span class="urgent-pill">Urgent</span>' : '';
-      return '<article class="msg-card' + (m.priority === "urgent" ? ' urgent' : '') + '">' +
-        urgentBadge +
-        '<div class="msg-top">' +
-          '<h3>' + esc(m.title) + '</h3>' +
-          '<span class="msg-date">' + esc(m.date) + '</span>' +
-        '</div>' +
-        '<p class="msg-body">' + esc(m.body) + '</p>' +
-      '</article>';
-    }).join("");
-  }
-
-  document.getElementById("refresh").addEventListener("click", () => {
-    renderMessages();
-  });
-
-  // 6. Send Form with Password Verification (Tom1623)
-  document.getElementById("send-form").addEventListener("submit", function(e) {
+document.querySelectorAll(".tabbar button").forEach(btn => {
+  btn.addEventListener("click", (e) => {
     e.preventDefault();
-    const password = document.getElementById("s-password").value;
-    const title = document.getElementById("s-title").value.trim();
-    const body = document.getElementById("s-body").value.trim();
-    const priority = document.querySelector('input[name="priority"]:checked').value;
-    const resultEl = document.getElementById("send-result");
-
-    if (password !== "Tom1623") {
-      resultEl.hidden = false;
-      resultEl.style.borderColor = "#c4362a";
-      resultEl.style.color = "#ff8b84";
-      resultEl.textContent = "Incorrect steward password.";
-      return;
-    }
-
-    if (!title || !body) {
-      resultEl.hidden = false;
-      resultEl.style.borderColor = "#c4362a";
-      resultEl.style.color = "#ff8b84";
-      resultEl.textContent = "Please enter both a title and a message.";
-      return;
-    }
-
-    const msgs = loadStoredMessages();
-    const now = new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    msgs.unshift({ title, body, priority, date: now });
-    localStorage.setItem("steward_messages", JSON.stringify(msgs));
-
-    renderMessages();
-    this.reset();
-    resultEl.hidden = false;
-    resultEl.style.borderColor = "#7dcea0";
-    resultEl.style.color = "#7dcea0";
-    resultEl.textContent = "Message sent and posted to Messages.";
+    switchTab(btn.dataset.tab);
   });
+});
 
-  // 7. Account Alerts Render
-  const acctInput = document.getElementById("acct-search");
-  const acctList = document.getElementById("acct-list");
-  let showAllAccts = false;
+// Notification Permission Check & Request
+const alertsBtn = document.getElementById("enable-alerts-btn");
+const alertsStatus = document.getElementById("alerts-status");
 
-  function renderAccounts() {
-    const needle = acctInput.value.trim().toLowerCase();
-    const looking = showAllAccts || needle;
-    let rows = DATA.accounts.slice();
-    if (needle) rows = rows.filter(a => (a.name+" "+a.aka+" "+a.accountNumber).toLowerCase().includes(needle));
-    rows.sort((a,b) => a.name.localeCompare(b.name));
-
-    if (!looking) { acctList.innerHTML = ""; return; }
-
-    acctList.innerHTML = rows.map(a => {
-      const status = a.closed ? '<span class="tag closed">Permanently closed</span>' : a.repaired ? '<span class="tag ok">Repaired</span>' : '';
-      const wait = a.waiting ? '<span class="tag wait">WAITING ON REPAIRS</span>' : '';
-      const street = a.address ? '<p class="meta">'+esc(a.address)+'</p>' : '';
-      const town = '<div class="town-row"><p class="town">'+esc(a.town)+'</p>'+wait+'</div>';
-      const notes = a.notes.map(n => {
-        const text = String(n).trim();
-        const fixed = text.match(/^Repaired\.?(?:\n(.+))?$/i);
-        if (!fixed) return '<div class="note">'+esc(n)+'</div>';
-        return '<div class="note repaired-note">Repaired'+(fixed[1]?" "+esc(fixed[1]):"")+'</div>';
-      }).join("");
-
-      const subject = 'Account update: ' + a.name;
-      const body = 'Account: ' + a.name + (a.accountNumber ? ' #' + a.accountNumber : '') + '\n\nWhat needs updating:\n';
-      const mail = 'mailto:tomcarcich@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-
-      return '<li class="card'+(a.waiting?' waiting':'')+(a.repaired?' repaired':'')+'">' +
-        '<div class="top">' +
-          '<div>' + '<h2'+(a.closed?' class="closed"':'')+'>'+esc(a.name)+'</h2>' + status + (a.aka?'<p class="aka">'+esc(a.aka)+'</p>':'') + '</div>' +
-          '<div class="side"><a class="update" href="'+mail+'">Needs updating?</a></div>' +
-        '</div>' + street + town + (a.accountNumber?'<p class="meta">#'+esc(a.accountNumber)+'</p>':'') + notes +
-      '</li>';
-    }).join("");
+function updateAlertStatus() {
+  if (!("Notification" in window)) {
+    alertsStatus.textContent = "To receive alerts on iPhone, add this page to your Home Screen first, then open it from your Home Screen.";
+    return;
   }
+  if (Notification.permission === "granted") {
+    alertsStatus.style.color = "#7dcea0";
+    alertsStatus.textContent = "Alerts are turned ON for this phone.";
+    alertsBtn.textContent = "Alerts Enabled";
+  } else if (Notification.permission === "denied") {
+    alertsStatus.style.color = "#ff8b84";
+    alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications so you don't miss messages.";
+  }
+}
 
-  acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
-  document.getElementById("show-all").onclick = () => { showAllAccts = true; acctInput.value = ""; renderAccounts(); };
+updateAlertStatus();
 
-  // 8. Driver's Rules Render (Dedicated Tab with Gold Borders, Image, and Click-to-Call CODs)
-  document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
-    let extra = '';
-    if (/plastic rings or rollers/i.test(r)) {
-      extra = '<div class="rule-media"><img src="plastic-rings.png" alt="Do not stack kegs on plastic rings or rollers"></div>';
-    }
-    if (/^CODs:/i.test(r) && DATA.codContacts && DATA.codContacts.length) {
-      extra += '<div class="cod-contacts">' + DATA.codContacts.map(c => {
-        const tel = String(c.phone).replace(/[^+\d]/g, '');
-        return '<div class="cod-contact">' +
-          '<span class="cod-contact-name">' + esc(c.name) + '</span>' +
-          '<a class="call-btn" href="tel:' + tel + '">' + esc(c.phone) + '</a>' +
-        '</div>';
-      }).join('') + '</div>';
-    }
-    return '<div class="rule">'+esc(r)+extra+'</div>';
+alertsBtn.addEventListener("click", async () => {
+  if (!("Notification" in window)) {
+    alert("First add Steward Line to your Home Screen using the instructions above, then open it from your Home Screen and tap Enable Alerts Now.");
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  updateAlertStatus();
+});
+
+// Accounts Render
+const acctInput = document.getElementById("acct-search");
+const acctList = document.getElementById("acct-list");
+let showAllAccts = false;
+
+function renderAccounts() {
+  const needle = acctInput.value.trim().toLowerCase();
+  const looking = showAllAccts || needle;
+  let rows = DATA.accounts.slice();
+  if (needle) rows = rows.filter(a => (a.name+" "+a.aka+" "+a.accountNumber).toLowerCase().includes(needle));
+  rows.sort((a,b) => a.name.localeCompare(b.name));
+
+  if (!looking) { acctList.innerHTML = ""; return; }
+
+  acctList.innerHTML = rows.map(a => {
+    const status = a.closed ? '<span class="tag closed">Permanently closed</span>' : a.repaired ? '<span class="tag ok">Repaired</span>' : '';
+    const wait = a.waiting ? '<span class="tag wait">WAITING ON REPAIRS</span>' : '';
+    const street = a.address ? '<p class="meta">'+esc(a.address)+'</p>' : '';
+    const town = '<div class="town-row"><p class="town">'+esc(a.town)+'</p>'+wait+'</div>';
+    const notes = a.notes.map(n => {
+      const text = String(n).trim();
+      const fixed = text.match(/^Repaired\.?(?:\n(.+))?$/i);
+      if (!fixed) return '<div class="note">'+esc(n)+'</div>';
+      return '<div class="note repaired-note">Repaired'+(fixed[1]?" "+esc(fixed[1]):"")+'</div>';
+    }).join("");
+
+    const subject = 'Account update: ' + a.name;
+    const body = 'Account: ' + a.name + (a.accountNumber ? ' #' + a.accountNumber : '') + '\n\nWhat needs updating:\n';
+    const mail = 'mailto:tomcarcich@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+
+    return '<article class="card'+(a.waiting?' waiting':'')+(a.repaired?' repaired':'')+'">' +
+      '<div class="top">' +
+        '<div>' + '<h2'+(a.closed?' class="closed"':'')+'>'+esc(a.name)+'</h2>' + status + (a.aka?'<p class="aka">'+esc(a.aka)+'</p>':'') + '</div>' +
+        '<div class="side"><a class="update" href="'+mail+'">Needs updating?</a></div>' +
+      '</div>' + street + town + (a.accountNumber?'<p class="meta">#'+esc(a.accountNumber)+'</p>':'') + notes +
+    '</article>';
   }).join("");
+}
 
-  // Initial feed load
-  renderMessages();
-  </script>
-  <script src="/app.js" defer></script>
+acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
+document.getElementById("show-all").onclick = () => { showAllAccts = true; acctInput.value = ""; renderAccounts(); };
+
+// Render Driver's Rules into its dedicated tab
+document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
+  let extra = '';
+  if (/plastic rings or rollers/i.test(r)) {
+    extra = '<div class="rule-media"><img src="plastic-rings.png" alt="Do not stack kegs on plastic rings or rollers"></div>';
+  }
+  if (/^CODs:/i.test(r) && DATA.codContacts && DATA.codContacts.length) {
+    extra += '<div class="cod-contacts">' + DATA.codContacts.map(c => {
+      const tel = String(c.phone).replace(/[^+\d]/g, '');
+      return '<div class="cod-contact">' +
+        '<span class="cod-contact-name">' + esc(c.name) + '</span>' +
+        '<a class="call-btn" href="tel:' + tel + '">' + esc(c.phone) + '</a>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+  return '<div class="rule">'+esc(r)+extra+'</div>';
+}).join("");
+
+// Password Check on Send Form
+document.getElementById("send-form").addEventListener("submit", function(e) {
+  e.preventDefault();
+  const password = document.getElementById("s-password").value;
+  if (password === "Tom1623") {
+    alert("Authorization successful. Processing message...");
+  } else {
+    alert("Incorrect password. Access denied.");
+  }
+});
+</script>
 </body>
 </html>
