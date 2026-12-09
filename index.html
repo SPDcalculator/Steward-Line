@@ -5,19 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1830">
 <meta name="color-scheme" content="dark">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Steward Line</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Steward Line">
+<meta name="application-name" content="Steward Line">
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box}
 *,*:before,*:after{box-sizing:border-box}
 body{margin:0;background:#0d1830;color:#f4efe2;font-family:Segoe UI,system-ui,-apple-system,sans-serif;min-height:100dvh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
 .app{max-width:720px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-.topbar{position:sticky;top:0;z-index:5;background:#0d1830;border-bottom:1px solid #d7a727;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:12px}
-.topbar h1{margin:0;color:#d7a727;font-size:clamp(22px, 6vw, 28px)}
+.topbar{position:sticky;top:0;z-index:5;background:#0d1830;border-bottom:1px solid #d7a727;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;text-align:center}
+.logo-row{display:block;height:64px;width:auto;max-width:100%;margin:0 auto 10px;object-fit:contain}
+.topbar h1{margin:0;color:#d7a727;font-size:clamp(26px, 7vw, 34px);line-height:1.1;font-weight:600}
+.updated{margin:6px 0 0;color:#c5c0b0;font-size:13px}
 main{padding:16px}
 .tab-panel[hidden]{display:none !important}
 .card{margin:0 0 12px;background:#16243f;border:1px solid #d7a727;border-radius:16px;padding:16px}
@@ -41,7 +46,7 @@ main{padding:16px}
 .msg-body{margin:0;color:#f4efe2;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .label{display:block;margin:16px 0 6px;font-weight:600}
 .input{width:100%;height:48px;border:1px solid #d7a727;border-radius:12px;padding:0 12px;color:#f4efe2;background:#16243f;font-size:16px;-webkit-appearance:none;appearance:none}
-.acct-list{list-style:none;padding:0;margin:16px 0}
+.count{margin:16px 0 12px;color:#c5c0b0;font-size:14px}
 .card.repaired{border-left:4px solid #7dcea0}
 .card.waiting{border-left:4px solid #c4362a}
 .tag.wait{display:inline-block;padding:4px 8px;border-radius:6px;background:#c4362a;color:#fff;font-weight:bold;font-size:12px}
@@ -60,8 +65,7 @@ main{padding:16px}
 .rule{background:#1a2d52;color:#f4efe2;border-radius:12px;padding:14px;margin:0 0 12px;box-shadow:0 0 0 2px #d7a727;white-space:pre-wrap;font-size:14px;line-height:1.45}
 .rule:last-child{margin-bottom:0}
 .rule h3{margin:0 0 12px;text-align:center;color:#fff;font-size:22px;line-height:1.2}
-.rule-media{margin-top:12px;background:#0d1830;border-radius:8px;overflow:hidden}
-.rule-media img{display:block;width:100%;max-width:100%;height:auto}
+.keg{display:block;width:100%;height:auto;margin-top:12px;border-radius:8px;background:#0d1830}
 .call{color:#d7a727;font-weight:700;text-decoration:underline}
 .call.block{display:block;margin:6px 0}
 .form{display:flex;flex-direction:column;gap:12px}
@@ -72,6 +76,23 @@ main{padding:16px}
 .tabbar svg{width:24px;height:24px;fill:currentColor;pointer-events:none}
 .tabbar span{pointer-events:none}
 .tabbar button[hidden]{display:none !important}
+.install{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;background:rgba(5,11,24,.8);display:none;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
+.install.open{display:flex}
+.install-card{width:min(100%,520px);max-height:calc(100vh - 48px);overflow:auto;background:#121e38;border:1px solid #d7a727;border-radius:16px;padding:16px;text-align:center}
+.install-card h2{margin:0;color:#d7a727;font-size:22px;line-height:1.25}
+.install-card p{margin:8px 0 0;color:#f4efe2;line-height:1.4}
+.install-card .help{color:#c5c0b0;font-size:14px}
+.install-card .btn{margin-top:16px}
+.install-card .later{margin-top:12px;background:transparent;border:0;color:#c5c0b0;font-size:15px;padding:8px 16px;cursor:pointer}
+.notice-ask{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,11,24,.9)}
+.notice-ask[hidden]{display:none !important}
+.notice-card{width:min(100%,460px);background:#121e38;border:3px solid #d7a727;border-radius:20px;padding:32px 20px}
+.notice-ask p{margin:0;text-align:center;font-size:32px;font-weight:800;line-height:1.2;color:#f4efe2}
+.notice-ask .sub{margin-top:14px;font-size:18px;font-weight:600;line-height:1.35;color:#c5c0b0}
+.notice-ask .row{display:flex;flex-direction:column;gap:12px;margin-top:24px}
+.notice-ask button{width:100%;height:68px;border-radius:14px;font-size:24px;font-weight:800;cursor:pointer}
+.notice-ask .yes{border:0;background:#d7a727;color:#102038}
+.notice-ask .no{border:2px solid #d7a727;background:transparent;color:#d7a727}
 @media (max-width: 400px){
   .top{flex-direction:column;align-items:stretch}
   .update{justify-content:center}
@@ -81,7 +102,9 @@ main{padding:16px}
 <body>
 <div class="app">
 <header class="topbar">
+<img class="logo-row" alt="Steward Line Logo" src="warning-logo.png">
 <h1>Steward Line</h1>
+<p class="updated" id="updated">Last updated</p>
 </header>
 <main>
 <!-- MESSAGES -->
@@ -166,6 +189,26 @@ main{padding:16px}
 </button>
 </nav>
 </div>
+
+<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT -->
+<div class="notice-ask" id="noticeAsk" hidden>
+<div class="notice-card">
+<p>Allow notices on this phone?</p>
+<p class="sub">If you do not allow them, you will not get any updates.</p>
+<div class="row"><button class="yes" id="noticeYes" type="button">Allow</button><button class="no" id="noticeNo" type="button">Not now</button></div>
+</div>
+</div>
+
+<!-- ANDROID INSTALL PROMPT -->
+<div class="install" id="install">
+<div class="install-card">
+<h2>Install Steward Line App on this phone.</h2>
+<p class="help" id="installHelp" hidden>Tap the Chrome menu, then Install app or Add to Home screen.</p>
+<button class="btn" id="installNow" type="button">Accept</button>
+<button class="later" id="installLater" type="button">Not now</button>
+</div>
+</div>
+
 <script>
 const DATA = {
   "accounts": [
@@ -220,6 +263,12 @@ const DATA = {
   "cod": "Accounts that are consistently on C.O.D. and the customer instructs you'll need to wait for a money order, certified check or regular check you are to call one of the warehouse managers/supervisors:\nPete Kozelnik (848) 992-4670Don Gahagan (732) 735-9870Bill Lauch (732) 546-6031to get instructions.\nThe instructions will basically be to tell the account you have authorization to wait 15 minutes then you'll have to leave.\nIf the account is on C.O.D. and they didn't know \"Surprise C.O.D.\" and they're going to try to get off COD, The instructions will basically be the same, you must call Pete Kozelnik, Don Gahagan or Bill Lauch to get instructions. The warehouse supervisors will always make the final decision before bringing any orders back to the warehouse, or how long you must wait."
 };
 
+(function(){
+  var d = new Date();
+  var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  document.getElementById("updated").textContent = "Last updated " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+})();
+
 function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 
 // Secret link check
@@ -241,6 +290,7 @@ function switchTab(tabName) {
   document.querySelectorAll(".tab-panel").forEach(p => {
     p.hidden = (p.id !== "tab-" + tabName);
   });
+  window.scrollTo(0, 0);
 }
 
 document.querySelectorAll(".tabbar button").forEach(btn => {
@@ -248,36 +298,6 @@ document.querySelectorAll(".tabbar button").forEach(btn => {
     e.preventDefault();
     switchTab(btn.dataset.tab);
   });
-});
-
-// Notification Permission Check & Request
-const alertsBtn = document.getElementById("enable-alerts-btn");
-const alertsStatus = document.getElementById("alerts-status");
-
-function updateAlertStatus() {
-  if (!("Notification" in window)) {
-    alertsStatus.textContent = "To receive alerts on iPhone, add this page to your Home Screen first, then open it from your Home Screen.";
-    return;
-  }
-  if (Notification.permission === "granted") {
-    alertsStatus.style.color = "#7dcea0";
-    alertsStatus.textContent = "Alerts are turned ON for this phone.";
-    alertsBtn.textContent = "Alerts Enabled";
-  } else if (Notification.permission === "denied") {
-    alertsStatus.style.color = "#ff8b84";
-    alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications so you don't miss messages.";
-  }
-}
-
-updateAlertStatus();
-
-alertsBtn.addEventListener("click", async () => {
-  if (!("Notification" in window)) {
-    alert("First add Steward Line to your Home Screen using the instructions above, then open it from your Home Screen and tap Enable Alerts Now.");
-    return;
-  }
-  await Notification.requestPermission();
-  updateAlertStatus();
 });
 
 // Accounts Render
@@ -294,7 +314,7 @@ function renderAccounts() {
 
   if (!looking) { acctList.innerHTML = ""; return; }
 
-  acctList.innerHTML = rows.map(a => {
+  acctList.innerHTML = '<p class="count">'+rows.length+(rows.length===1?" account":" accounts")+'</p>' + (rows.length ? rows.map(a => {
     const status = a.closed ? '<span class="tag closed">Permanently closed</span>' : a.repaired ? '<span class="tag ok">Repaired</span>' : '';
     const wait = a.waiting ? '<span class="tag wait">WAITING ON REPAIRS</span>' : '';
     const street = a.address ? '<p class="meta">'+esc(a.address)+'</p>' : '';
@@ -318,7 +338,7 @@ function renderAccounts() {
         '<div class="side"><a class="update" href="'+mail+'">Needs updating?</a></div>' +
       '</div>' + street + town + (a.accountNumber?'<p class="meta">#'+esc(a.accountNumber)+'</p>':'') + notes +
     '</article>';
-  }).join("");
+  }).join("") : '<p class="count">No account alerts here yet.</p>');
 }
 
 acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
@@ -358,17 +378,15 @@ function callLinks(text){
 
 // Render Driver's Rules + C O D's box at the bottom
 document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
-  const extra = /plastic rings or rollers/i.test(r)
-    ? '<div class="rule-media"><img src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one"></div>'
-    : '';
-  return '<div class="rule">'+esc(r)+extra+'</div>';
+  const photo = r.indexOf("Do not stack kegs") === 0 ? '<img class="keg" src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one">' : "";
+  return '<div class="rule">'+esc(r)+photo+'</div>';
 }).join("") + '<div class="rule"><h3>C O D\'s</h3>'+callLinks(DATA.cod)+'</div>';
 
-// Messages Feed (localStorage persistence so messages appear immediately)
+// Messages Feed (fetches from /api/messages if hosted on your backend, with localStorage fallback)
 const STORAGE_KEY = "steward_line_messages_v1";
 const feedEl = document.getElementById("feed");
 
-function loadMessages() {
+function loadLocalMessages() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
   } catch (e) {
@@ -376,9 +394,8 @@ function loadMessages() {
   }
 }
 
-function renderMessages() {
-  const msgs = loadMessages();
-  if (!msgs.length) {
+function renderMessageList(msgs) {
+  if (!msgs || !msgs.length) {
     feedEl.innerHTML = '<p class="empty">No active messages.</p>';
     return;
   }
@@ -386,18 +403,32 @@ function renderMessages() {
     '<article class="msg-card">' +
       '<div class="msg-head">' +
         '<h3>' + esc(m.title) + '</h3>' +
-        '<span class="msg-time">' + esc(m.time) + '</span>' +
+        '<span class="msg-time">' + esc(m.time || "") + '</span>' +
       '</div>' +
       '<p class="msg-body">' + esc(m.body) + '</p>' +
     '</article>'
   ).join("");
 }
 
-renderMessages();
-document.getElementById("refresh").addEventListener("click", renderMessages);
+async function refreshMessages() {
+  try {
+    const res = await fetch("/api/messages", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      const msgs = Array.isArray(data) ? data : (data.messages || []);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
+      renderMessageList(msgs);
+      return;
+    }
+  } catch (e) {}
+  renderMessageList(loadLocalMessages());
+}
+
+refreshMessages();
+document.getElementById("refresh").addEventListener("click", refreshMessages);
 
 // Password Check & Message Submission on Send Form
-document.getElementById("send-form").addEventListener("submit", function(e) {
+document.getElementById("send-form").addEventListener("submit", async function(e) {
   e.preventDefault();
   const password = document.getElementById("s-password").value;
   if (password !== "Tom1623") {
@@ -412,15 +443,158 @@ document.getElementById("send-form").addEventListener("submit", function(e) {
   const timeStr = now.toLocaleDateString([], { month: "short", day: "numeric" }) + " " +
                   now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-  const msgs = loadMessages();
+  // Send to backend push/message endpoint if available
+  try {
+    await fetch("/api/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password, title, body, time: timeStr })
+    });
+  } catch (err) {}
+
+  // Also save locally so it displays immediately
+  const msgs = loadLocalMessages();
   msgs.unshift({ title, body, time: timeStr });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
 
   document.getElementById("s-title").value = "";
   document.getElementById("s-body").value = "";
-  renderMessages();
+  renderMessageList(msgs);
   switchTab("messages");
 });
+
+// Fallback Manifest using your Home Screen icon (icon-180.png)
+(function(){
+  if (document.querySelector('link[rel="manifest"][href="manifest.webmanifest"]')) return;
+  try {
+    var icon = document.querySelector('link[rel="apple-touch-icon"]');
+    var src = icon ? icon.getAttribute("href") : "";
+    var manifest = {
+      name: "Steward Line",
+      short_name: "Steward Line",
+      display: "standalone",
+      background_color: "#0d1830",
+      theme_color: "#0d1830",
+      start_url: location.href.split("#")[0],
+      icons: src ? [{ src: src, sizes: "180x180", type: "image/png", purpose: "any" }] : []
+    };
+    var link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+    document.head.appendChild(link);
+  } catch (e) {}
+})();
+
+// Push Notifications & Service Worker Registration (from your existing app)
+(function(){
+  var VAPID = "BDp-8V3flPehOwJmrIdDoLJ0x9SoqfHXoWE5W6uj2o2o7UuZsvGhw3ODVED7d75FcFt7P9tqA7oCYxrC8fU7coo";
+  var alertsBtn = document.getElementById("enable-alerts-btn");
+  var alertsStatus = document.getElementById("alerts-status");
+
+  function updateAlertUI() {
+    if (!("Notification" in window)) {
+      alertsStatus.textContent = "To receive alerts on iPhone, add this page to your Home Screen first, then open it from your Home Screen.";
+      return;
+    }
+    if (Notification.permission === "granted") {
+      alertsStatus.style.color = "#7dcea0";
+      alertsStatus.textContent = "Alerts are turned ON for this phone.";
+      alertsBtn.textContent = "Alerts Enabled";
+    } else if (Notification.permission === "denied") {
+      alertsStatus.style.color = "#ff8b84";
+      alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications so you don't miss messages.";
+    }
+  }
+  updateAlertUI();
+
+  function b64ToBytes(s) {
+    var pad = "=".repeat((4 - (s.length % 4)) % 4);
+    var b64 = (s + pad).replace(/-/g, "+").replace(/_/g, "/");
+    var raw = atob(b64);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function turnOnNotices() {
+    var ask = document.getElementById("noticeAsk");
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      updateAlertUI();
+      return Promise.resolve();
+    }
+    return Notification.requestPermission().then(function(permission) {
+      if (ask) ask.hidden = true;
+      updateAlertUI();
+      if (permission !== "granted") return;
+      return navigator.serviceWorker.ready.then(function(reg) {
+        return reg.pushManager.getSubscription().then(function(existing) {
+          if (existing) return existing;
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID) });
+        });
+      }).then(function(sub) {
+        if (!sub) return;
+        return fetch("/api/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
+      });
+    }).catch(function(){});
+  }
+
+  window.turnOnNotices = turnOnNotices;
+  alertsBtn.addEventListener("click", function(){ turnOnNotices(); });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+
+  function maybeAsk() {
+    var ask = document.getElementById("noticeAsk");
+    var install = document.getElementById("install");
+    if (!ask || !("Notification" in window) || !("PushManager" in window)) return;
+    if (Notification.permission === "granted") { turnOnNotices(); return; }
+    if (Notification.permission !== "default" || sessionStorage.getItem("aa-notice-hide")) return;
+    if (install && install.classList.contains("open")) return;
+    ask.hidden = false;
+  }
+
+  document.getElementById("noticeYes").onclick = function(){ turnOnNotices(); };
+  document.getElementById("noticeNo").onclick = function(){
+    sessionStorage.setItem("aa-notice-hide", "1");
+    document.getElementById("noticeAsk").hidden = true;
+  };
+  window.aaMaybeAsk = maybeAsk;
+  setTimeout(maybeAsk, 800);
+})();
+
+// Android Home Screen Install Prompt (from your existing app)
+(function(){
+  var android = /Android/i.test(navigator.userAgent);
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches;
+  if (!android || standalone || localStorage.getItem("aa-installed") || sessionStorage.getItem("aa-install-hide")) return;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+  var box = document.getElementById("install");
+  var deferred = null;
+  window.addEventListener("appinstalled", function(){
+    localStorage.setItem("aa-installed", "1");
+    box.classList.remove("open");
+  });
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferred = e;
+  });
+  box.classList.add("open");
+  document.getElementById("installNow").onclick = function(){
+    if (window.turnOnNotices) window.turnOnNotices();
+    if (!deferred) { document.getElementById("installHelp").hidden = false; return; }
+    deferred.prompt();
+    deferred.userChoice.then(function(choice){
+      if (choice.outcome === "accepted") localStorage.setItem("aa-installed", "1");
+      box.classList.remove("open");
+    });
+    deferred = null;
+  };
+  document.getElementById("installLater").onclick = function(){
+    sessionStorage.setItem("aa-install-hide", "1");
+    box.classList.remove("open");
+    if (window.aaMaybeAsk) window.aaMaybeAsk();
+  };
+})();
 </script>
 </body>
 </html>
