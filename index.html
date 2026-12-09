@@ -1,793 +1,297 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1830">
-<meta name="color-scheme" content="dark">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Steward Line</title>
-<meta name="apple-mobile-web-app-title" content="Steward Line">
-<meta name="application-name" content="Steward Line">
-<script>
-// 1. Capture Android's native install prompt immediately
-window.__deferredInstallPrompt = null;
-window.addEventListener("beforeinstallprompt", function(e) {
-  e.preventDefault();
-  window.__deferredInstallPrompt = e;
-  var btn = document.getElementById("installNow");
-  var help = document.getElementById("installHelp");
-  if (btn) {
-    btn.textContent = "Accept";
-    btn.disabled = false;
-  }
-  if (help) help.hidden = true;
-});
-
-// 2. Generate Home Screen icons matching the exact top header logo badge
-(function() {
-  function drawRoundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  function makeLogoIconDataUrl(size) {
-    var c = document.createElement("canvas");
-    c.width = size;
-    c.height = size;
-    var ctx = c.getContext("2d");
-
-    // Outer #0d1830 canvas fill (ensures clean corners on Android adaptive icons)
-    ctx.fillStyle = "#0d1830";
-    ctx.fillRect(0, 0, size, size);
-
-    // Inner #16243f rounded square with #d7a727 border matching .logo-badge
-    var inset = Math.round(size * 0.08);
-    var boxSize = size - inset * 2;
-    var radius = Math.round(boxSize * 0.26);
-    var borderW = Math.max(3, Math.round(size * 0.032));
-
-    drawRoundRect(ctx, inset, inset, boxSize, boxSize, radius);
-    ctx.fillStyle = "#16243f";
-    ctx.fill();
-    ctx.lineWidth = borderW;
-    ctx.strokeStyle = "#d7a727";
-    ctx.stroke();
-
-    // Scale and center the 24x24 header warning triangle SVG inside the badge
-    var iconScale = (boxSize * 0.62) / 24;
-    var offsetX = (size - 24 * iconScale) / 2;
-    var offsetY = (size - 24 * iconScale) / 2;
-
-    ctx.save();
-    ctx.translate(offsetX, offsetY);
-    ctx.scale(iconScale, iconScale);
-
-    // Gold triangle: M12 2 L1 21 H23 Z
-    ctx.fillStyle = "#d7a727";
-    ctx.beginPath();
-    ctx.moveTo(12, 2);
-    ctx.lineTo(1, 21);
-    ctx.lineTo(23, 21);
-    ctx.closePath();
-    ctx.fill();
-
-    // Cutout exclamation bar & dot in #16243f
-    ctx.fillStyle = "#16243f";
-    ctx.fillRect(11, 9, 2, 6);
-    ctx.beginPath();
-    ctx.arc(12, 17.5, 1.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-    return c.toDataURL("image/png");
-  }
-
-  try {
-    var icon180 = makeLogoIconDataUrl(180);
-    var icon192 = makeLogoIconDataUrl(192);
-    var icon512 = makeLogoIconDataUrl(512);
-
-    var fav = document.createElement("link");
-    fav.rel = "icon";
-    fav.type = "image/png";
-    fav.href = icon192;
-    document.head.appendChild(fav);
-
-    var apple = document.createElement("link");
-    apple.rel = "apple-touch-icon";
-    apple.sizes = "180x180";
-    apple.href = icon180;
-    document.head.appendChild(apple);
-
-    var pageUrl = location.href.split("#")[0];
-    var manifestObj = {
-      name: "Steward Line",
-      short_name: "Steward Line",
-      start_url: pageUrl,
-      scope: pageUrl.substring(0, pageUrl.lastIndexOf("/") + 1),
-      display: "standalone",
-      background_color: "#0d1830",
-      theme_color: "#0d1830",
-      icons: [
-        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" }
-      ]
-    };
-
-    var mLink = document.createElement("link");
-    mLink.rel = "manifest";
-    mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" }));
-    document.head.appendChild(mLink);
-  } catch (e) {}
-
-  // Register inline Service Worker if sw.js is not present on host
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(function() {
-      var swCode = [
-        "self.addEventListener('install', function(e){ self.skipWaiting(); });",
-        "self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });",
-        "self.addEventListener('fetch', function(e){ e.respondWith(fetch(e.request).catch(function(){ return caches.match(e.request); })); });",
-        "self.addEventListener('push', function(e){",
-        "  var d = { title: 'Steward Line', body: 'New message posted.' };",
-        "  if (e.data) { try { d = Object.assign(d, e.data.json()); } catch(err) { d.body = e.data.text(); } }",
-        "  e.waitUntil(self.registration.showNotification(d.title, { body: d.body }));",
-        "});"
-      ].join("\n");
-      var swBlob = new Blob([swCode], { type: "application/javascript" });
-      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function(){});
-    });
-  }
-})();
-</script>
-<style>
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box}
-*,*:before,*:after{box-sizing:border-box}
-body{margin:0;background:#0d1830;color:#f4efe2;font-family:Segoe UI,system-ui,-apple-system,sans-serif;min-height:100dvh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
-.app{max-width:720px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-.topbar{position:sticky;top:0;z-index:5;background:#0d1830;border-bottom:1px solid #d7a727;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;text-align:center}
-.logo-badge{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 8px;border-radius:14px;background:#16243f;border:2px solid #d7a727}
-.topbar h1{margin:0;color:#d7a727;font-size:clamp(26px, 7vw, 34px);line-height:1.1;font-weight:700}
-.updated{margin:6px 0 0;color:#c5c0b0;font-size:13px}
-main{padding:16px}
-.tab-panel[hidden]{display:none !important}
-.card{margin:0 0 12px;background:#16243f;border:1px solid #d7a727;border-radius:16px;padding:16px}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 14px;border:0;border-radius:12px;background:#d7a727;color:#102038;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
-.btn-outline{background:transparent;border:2px solid #d7a727;color:#d7a727;margin-top:12px}
-.card.setup{border:2px solid #d7a727;margin-bottom:16px}
-.card.setup[hidden]{display:none !important}
-.card.setup h2{margin:0 0 8px;color:#d7a727;font-size:20px}
-.setup-warn{margin:0 0 12px;padding:10px 12px;background:#2a1b24;border-left:4px solid #c4362a;border-radius:8px;color:#ffb4ae;font-size:14px;font-weight:600;line-height:1.4}
-.setup-sub{margin:12px 0 6px;color:#d7a727;font-size:15px;font-weight:700}
-.steps{padding-left:20px;margin:0 0 10px;font-size:14px;color:#c5c0b0;line-height:1.45}
-.steps li{margin-bottom:6px}
-.steps strong{color:#f4efe2}
-.tip{font-size:13px;color:#c5c0b0;margin:10px 0 0}
-.quick-alert-bar{margin:0 0 14px}
-.quick-alert-bar[hidden]{display:none !important}
-.feed-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.feed-head h2{margin:0}
-.feed .empty{text-align:center;color:#9aa3b8;padding:24px 0}
-.msg-card{margin:0 0 12px;background:#16243f;border:1px solid #d7a727;border-left:4px solid #d7a727;border-radius:16px;padding:16px}
-.msg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
-.msg-head h3{margin:0;color:#d7a727;font-size:18px}
-.msg-time{color:#9aa3b8;font-size:12px;white-space:nowrap}
-.msg-body{margin:0;color:#f4efe2;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-.label{display:block;margin:16px 0 6px;font-weight:600}
-.input{width:100%;height:48px;border:1px solid #d7a727;border-radius:12px;padding:0 12px;color:#f4efe2;background:#16243f;font-size:16px;-webkit-appearance:none;appearance:none}
-.count{margin:16px 0 12px;color:#c5c0b0;font-size:14px}
-.card.repaired{border-left:4px solid #7dcea0}
-.card.waiting{border-left:4px solid #c4362a}
-.tag.wait{display:inline-block;padding:4px 8px;border-radius:6px;background:#c4362a;color:#fff;font-weight:bold;font-size:12px}
-.tag.ok{color:#7dcea0}
-.tag.closed{color:#ff8b84}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.top h2{margin:0;font-size:20px;line-height:1.25}
-.top h2.closed{color:#ff8b84}
-.side{flex-shrink:0}
-.update{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;background:#d7a727;color:#102038;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;touch-action:manipulation}
-.meta,.aka{margin:4px 0 0;color:#c5c0b0;font-size:14px}
-.town-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:4px}
-.town{margin:0;color:#c5c0b0;font-size:14px}
-.note{margin-top:12px;background:#1e3156;border-radius:8px;padding:12px;white-space:pre-wrap;font-size:14px;word-break:break-word}
-.note.repaired-note{color:#7dcea0;font-weight:700}
-.rule{background:#1a2d52;color:#f4efe2;border-radius:12px;padding:14px;margin:0 0 12px;box-shadow:0 0 0 2px #d7a727;white-space:pre-wrap;font-size:14px;line-height:1.45}
-.rule:last-child{margin-bottom:0}
-.rule h3{margin:0 0 12px;text-align:center;color:#fff;font-size:22px;line-height:1.2}
-.keg{display:block;width:100%;height:auto;margin-top:12px;border-radius:8px;background:#0d1830}
-.call{color:#d7a727;font-weight:700;text-decoration:underline}
-.call.block{display:block;margin:6px 0}
-.form{display:flex;flex-direction:column;gap:12px}
-.form textarea{height:120px;padding:12px}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0d1830;border-top:1px solid #d7a727;display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
-.tabbar button{flex:1;min-height:48px;background:transparent;border:0;color:#c5c0b0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.tabbar button[aria-selected="true"]{color:#d7a727}
-.tabbar svg{width:24px;height:24px;fill:currentColor;pointer-events:none}
-.tabbar span{pointer-events:none}
-.tabbar button[hidden]{display:none !important}
-.install{position:fixed;left:0;right:0;top:0;bottom:0;z-index:60;background:rgba(5,11,24,.92);display:none;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
-.install.open{display:flex}
-.install-card{width:min(100%,460px);max-height:calc(100vh - 48px);overflow:auto;background:#121e38;border:3px solid #d7a727;border-radius:20px;padding:28px 20px;text-align:center}
-.install-card h2{margin:0;color:#d7a727;font-size:26px;line-height:1.25}
-.install-card p{margin:12px 0 0;color:#f4efe2;font-size:16px;line-height:1.4}
-.install-card .help{margin-top:16px;padding:12px;background:#1a2d52;border:1px solid #d7a727;border-radius:12px;color:#f4efe2;font-size:15px;line-height:1.45;text-align:left}
-.install-card .btn{margin-top:20px;height:60px;font-size:20px}
-.install-card .later{margin-top:12px;background:transparent;border:0;color:#c5c0b0;font-size:16px;padding:8px 16px;cursor:pointer}
-.notice-ask{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,11,24,.9)}
-.notice-ask[hidden]{display:none !important}
-.notice-card{width:min(100%,460px);background:#121e38;border:3px solid #d7a727;border-radius:20px;padding:32px 20px}
-.notice-ask p{margin:0;text-align:center;font-size:32px;font-weight:800;line-height:1.2;color:#f4efe2}
-.notice-ask .sub{margin-top:14px;font-size:18px;font-weight:600;line-height:1.35;color:#c5c0b0}
-.notice-ask .row{display:flex;flex-direction:column;gap:12px;margin-top:24px}
-.notice-ask button{width:100%;height:68px;border-radius:14px;font-size:24px;font-weight:800;cursor:pointer}
-.notice-ask .yes{border:0;background:#d7a727;color:#102038}
-.notice-ask .no{border:2px solid #d7a727;background:transparent;color:#d7a727}
-@media (max-width: 400px){
-  .top{flex-direction:column;align-items:stretch}
-  .update{justify-content:center}
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Stuart Lion</title>
+  <link id="pwa-manifest" rel="manifest" />
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    p { margin: 0 0 20px; color: #94a3b8; line-height: 1.5; font-size: 0.95rem; }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+      margin-bottom: 16px;
+    }
+    input:focus, textarea:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    button.secondary { background: #334155; color: #f8fafc; }
+    button.success { background: #22c55e; color: #052e16; }
+    button:active { opacity: 0.9; }
+    .status {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      font-size: 0.88rem;
+      color: #38bdf8;
+      display: none;
+    }
+    .hidden { display: none; }
+    .badge {
+      display: inline-block;
+      background: #334155;
+      color: #38bdf8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+  </style>
 </head>
 <body>
-<div class="app">
-<header class="topbar">
-<div class="logo-badge" aria-hidden="true">
-<svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-<path d="M12 2L1 21h22L12 2z" fill="#d7a727"/>
-<rect x="11" y="9" width="2" height="6" fill="#16243f"/>
-<circle cx="12" cy="17.5" r="1.2" fill="#16243f"/>
-</svg>
-</div>
-<h1>Steward Line</h1>
-<p class="updated" id="updated">Last updated</p>
-</header>
-<main>
-<!-- MESSAGES -->
-<section id="tab-messages" class="tab-panel">
-<!-- Compact button shown only if app is installed from Home Screen but notifications aren't enabled yet -->
-<div class="quick-alert-bar" id="quick-alert-bar" hidden>
-<button type="button" id="quick-alerts-btn" class="btn">Turn On Alerts on This Phone</button>
-</div>
 
-<!-- Full setup instructions (automatically hidden once installed or once alerts are enabled) -->
-<div class="card setup" id="setup-card">
-<h2>Get Alerts on This Phone</h2>
-<p class="setup-warn">You must complete these steps to turn on alerts—if you don't, you will not receive messages or updates on this phone.</p>
+  <!-- PUBLIC VIEW -->
+  <div id="public-view" class="card">
+    <span class="badge">STUART LION</span>
+    <h1>Welcome</h1>
+    <p>Enable alerts on your Android device to receive instant push notifications.</p>
 
-<button type="button" id="card-install-btn" class="btn" style="margin-bottom:12px">Install Steward Line App</button>
+    <label for="topic-input">Alert Channel Name</label>
+    <input type="text" id="topic-input" value="stuart-lion-alerts-1623" />
 
-<div class="setup-sub">iPhone (Apple / Safari)</div>
-<ol class="steps">
-<li>Open this page in <strong>Safari</strong>.</li>
-<li>Tap the <strong>Share</strong> button at the bottom of the screen (square with an arrow pointing up).</li>
-<li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
-<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Allow</strong> when asked for notifications.</li>
-</ol>
+    <button id="enable-btn" onclick="enableNotifications()">Enable Phone Notifications</button>
+    <button id="install-btn" class="secondary hidden" onclick="installApp()">Install App to Home Screen</button>
 
-<div class="setup-sub">Android (Chrome)</div>
-<ol class="steps">
-<li>Open this page in <strong>Chrome</strong>.</li>
-<li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
-<li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
-<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Allow</strong> when asked for notifications.</li>
-</ol>
+    <div id="public-status" class="status"></div>
+  </div>
 
-<button type="button" id="enable-alerts-btn" class="btn">Enable Alerts Now</button>
-<p class="tip" id="alerts-status">After installing to your Home Screen, tap Enable Alerts Now and choose Allow.</p>
-</div>
+  <!-- SECRET ADMIN VIEW (?admin=secret) -->
+  <div id="admin-view" class="card hidden">
+    <span class="badge">ADMIN PANEL</span>
 
-<div class="feed-head">
-<h2>Messages</h2>
-<button type="button" id="refresh" class="btn btn-outline" style="width:auto;margin-top:0">Refresh</button>
-</div>
-<div id="feed" class="feed"><p class="empty">No active messages.</p></div>
-</section>
+    <!-- Password Gate -->
+    <div id="login-box">
+      <h1>Admin Access</h1>
+      <p>Enter your password to unlock the alert sender.</p>
+      <label for="admin-pass">Password</label>
+      <input type="password" id="admin-pass" placeholder="Enter password" />
+      <button onclick="unlockAdmin()">Unlock</button>
+      <div id="login-status" class="status"></div>
+    </div>
 
-<!-- ACCOUNT ALERTS -->
-<section id="tab-accounts" class="tab-panel" hidden>
-<h2>Account Alerts</h2>
-<label for="acct-search" class="label">Search by Account Name or Number</label>
-<input id="acct-search" class="input" type="search" placeholder="Type an Account Name or Number" />
-<button type="button" id="show-all" class="btn btn-outline">Show All Accounts</button>
-<div id="acct-list"></div>
-</section>
+    <!-- Unlocked Sender Form -->
+    <div id="sender-box" class="hidden">
+      <h1>Send Push Alert</h1>
+      <p>Send a notification directly to your Android device.</p>
 
-<!-- DRIVER'S RULES -->
-<section id="tab-rules" class="tab-panel" hidden>
-<h2>Driver's Rules</h2>
-<div id="rules-box"></div>
-</section>
+      <label for="admin-topic">Alert Channel Name</label>
+      <input type="text" id="admin-topic" value="stuart-lion-alerts-1623" />
 
-<!-- SEND (HIDDEN BY DEFAULT) -->
-<section id="tab-send" class="tab-panel" hidden>
-<h2>Send a Message</h2>
-<p class="note">For the steward only.</p>
-<form id="send-form" class="form">
-<label class="label">Steward Password</label>
-<input class="input" id="s-password" type="password" required />
-<label class="label">Title</label>
-<input class="input" id="s-title" type="text" required />
-<label class="label">Message</label>
-<textarea class="input" id="s-body" required></textarea>
-<button type="submit" class="btn">Send to Everyone</button>
-</form>
-</section>
-</main>
-<nav class="tabbar" role="tablist">
-<button type="button" role="tab" id="tabbtn-messages" aria-selected="true" data-tab="messages">
-<svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z" /></svg>
-<span>Messages</span>
-</button>
-<button type="button" role="tab" id="tabbtn-accounts" aria-selected="false" data-tab="accounts">
-<svg viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12h-6v-7H9v7z" /></svg>
-<span>Account Alerts</span>
-</button>
-<button type="button" role="tab" id="tabbtn-rules" aria-selected="false" data-tab="rules">
-<svg viewBox="0 0 24 24"><path d="M16 4h-1.18A3 3 0 0 0 12 2a3 3 0 0 0-2.82 2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4 14H8v-2h8v2zm0-4H8v-2h8v2zm0-4H8V8h8v2z" /></svg>
-<span>Driver's Rules</span>
-</button>
-<button type="button" role="tab" id="tabbtn-send" aria-selected="false" data-tab="send" hidden style="display:none">
-<svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
-<span>Send</span>
-</button>
-</nav>
-</div>
+      <label for="alert-title">Alert Title</label>
+      <input type="text" id="alert-title" value="Stuart Lion Alert" />
 
-<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT -->
-<div class="notice-ask" id="noticeAsk" hidden>
-<div class="notice-card">
-<p>Allow notices on this phone?</p>
-<p class="sub">If you do not allow them, you will not get any updates.</p>
-<div class="row"><button class="yes" id="noticeYes" type="button">Allow</button><button class="no" id="noticeNo" type="button">Not now</button></div>
-</div>
-</div>
+      <label for="alert-message">Message</label>
+      <textarea id="alert-message" rows="3" placeholder="Type your notification message..."></textarea>
 
-<!-- ANDROID INSTALL PROMPT -->
-<div class="install" id="install">
-<div class="install-card">
-<h2>Install Steward Line App on this phone.</h2>
-<p>Tap <strong>Accept</strong> below to install this app to your Home Screen.</p>
-<div class="help" id="installHelp" hidden>
-<strong>To finish installing in Chrome:</strong><br>
-1. Tap the <strong>⋮ menu</strong> in the top-right corner of Chrome.<br>
-2. Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).<br>
-3. Tap <strong>Install</strong>.
-</div>
-<button class="btn" id="installNow" type="button">Accept</button>
-<button class="later" id="installLater" type="button">Not now</button>
-</div>
-</div>
+      <button class="success" onclick="sendPushAlert()">Send Notification Now</button>
+      <div id="admin-status" class="status"></div>
+    </div>
+  </div>
 
-<script>
-const DATA = {
-  "accounts": [
-    {"id": "the-vine", "name": "The Vine", "aka": "", "accountNumber": "P1458", "address": "75 Morrell St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Repaired.\nDecember 4, 2026"]},
-    {"id": "luna-lounge", "name": "Luna Lounge", "aka": "", "accountNumber": "L2800", "address": "460 State St", "county": "Middlesex", "town": "Perth Amboy", "closed": false, "repaired": false, "notes": ["October 17, 2024\nDo not go into basement."]},
-    {"id": "gozam-bar", "name": "Gozam Bar", "aka": "Formerly Tony's Bar", "accountNumber": "T5022", "address": "200 Hall Ave", "county": "Middlesex", "town": "Perth Amboy", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "tequila-house", "name": "Tequila House", "aka": "", "accountNumber": "G0582", "address": "284 Remsen Ave", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into the basement."]},
-    {"id": "what-a-knight", "name": "What A Knight", "aka": "", "accountNumber": "M9568", "address": "186 Hamilton St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "centrada", "name": "SHO Asian Table", "aka": "Formerly Centrada", "accountNumber": "J0952", "address": "8 W Front St", "county": "Monmouth", "town": "Red Bank", "closed": false, "repaired": false, "notes": ["All deliveries will continue to go through the front door."]},
-    {"id": "water-wine", "name": "Water & Wine", "aka": "", "accountNumber": "W4070", "address": "141 Stirling Rd", "county": "Somerset", "town": "Watchung", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "matiz", "name": "Matiz Shore House", "aka": "", "accountNumber": "S7254", "address": "100 Brighton Ave", "county": "Monmouth", "town": "Long Branch", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "krauszers", "name": "Krauszer's Food & Liquor", "aka": "", "accountNumber": "O6210", "address": "200 North Broadway", "county": "Middlesex", "town": "South Amboy", "closed": false, "repaired": false, "notes": ["Do not stack on the platform in the basement."]},
-    {"id": "garys-bernardsville", "name": "Gary's Wine & Marketplace", "aka": "", "accountNumber": "C3115", "address": "100 Morristown Rd", "county": "Somerset", "town": "Bernardsville", "closed": false, "repaired": false, "notes": ["Delivery instructions received from account:\n\"One hand truck is to enter the building at a time. The next hand truck can't enter the building until the last hand truck is put away. This includes the shelf, bulk storage and fridge.\"\nThe customer was notified we'll not be able to adhere to these specific delivery instructions."]},
-    {"id": "la-famosa", "name": "La Famosa Bar", "aka": "", "accountNumber": "C7910", "address": "117 Remsen Ave", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["October 15, 2026\nDo not go into the basement."]},
-    {"id": "our-house", "name": "Our House Restaurant", "aka": "", "accountNumber": "O8280", "address": "420 Adelphia Rd", "county": "Monmouth", "town": "Farmingdale", "closed": false, "repaired": false, "notes": ["Repaired.\nDecember 8, 2026"], "waiting": false},
-    {"id": "moores-tavern", "name": "Moore's Tavern & Sports Bar", "aka": "", "accountNumber": "M7124", "address": "402 W Main St", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["November 8, 2026\nDeliveries will be left at bottom of ramp."]},
-    {"id": "parkway-liquors", "name": "Parkway Liquor Store", "aka": "", "accountNumber": "P1998", "address": "971 Memorial Pkwy", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["DO NOT stack on shelves."]},
-    {"id": "the-cabin", "name": "The Cabin Restaurant", "aka": "", "accountNumber": "C0175", "address": "984 Route 33", "county": "Monmouth", "town": "Freehold Township", "closed": false, "repaired": false, "notes": ["Repaired.\nNovember 18, 2026"]},
-    {"id": "cancun-bar", "name": "Cancun Bar", "aka": "", "accountNumber": "D9184", "address": "120 French St", "county": "Middlesex", "town": "New Brunswick", "closed": false, "repaired": false, "notes": ["Do not go into the basement."]},
-    {"id": "majestic-lanes", "name": "Majestic Lanes Bowling", "aka": "", "accountNumber": "M1040", "address": "525 Route 9", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["All deliveries will be left outside of the cooler."]},
-    {"id": "bar-anticipation", "name": "Bar Anticipation", "aka": "", "accountNumber": "B0960", "address": "703 16th Ave", "county": "Monmouth", "town": "Belmar", "closed": false, "repaired": false, "notes": ["No deliveries into the small basement."]},
-    {"id": "flynns", "name": "Flynn's Catering", "aka": "", "accountNumber": "F5060", "address": "341 Pursel St", "county": "Warren", "town": "Phillipsburg", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "kofc-port-reading", "name": "Knights of Columbus", "aka": "", "accountNumber": "K0765", "address": "290 Old Road", "county": "Middlesex", "town": "Woodbridge", "closed": false, "repaired": false, "notes": ["Do not go upstairs."]},
-    {"id": "court-tavern", "name": "The Court Tavern", "aka": "", "accountNumber": "C7824", "address": "124 Church St", "county": "Middlesex", "town": "New Brunswick", "closed": true, "repaired": false, "notes": ["Do not go upstairs."]},
-    {"id": "red-wolf", "name": "Red Wolfe Inn", "aka": "", "accountNumber": "R3525", "address": "130 Route 519", "county": "Warren", "town": "Belvidere", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "idle-hour", "name": "Idle Hour Bar & Grill", "aka": "", "accountNumber": "I0674", "address": "2600 Route 88", "county": "Ocean", "town": "Point Pleasant", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "social-trenton", "name": "Trenton Social", "aka": "", "accountNumber": "C3000", "address": "449 S Broad St", "county": "Mercer", "town": "Trenton", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "wittys", "name": "Witty's Liquors", "aka": "", "accountNumber": "W8360", "address": "478 Old Bridge Tpke", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "angelinas", "name": "Angelina's Tavern", "aka": "", "accountNumber": "F4140", "address": "2501 Plainfield Ave", "county": "Middlesex", "town": "South Plainfield", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "tap-house", "name": "Spring Lake Tap House", "aka": "", "accountNumber": "C2415", "address": "810 Route 71", "county": "Monmouth", "town": "Spring Lake", "closed": false, "repaired": false, "notes": ["If the cooler is flooded or a mess, the beer is to be left outside."]},
-    {"id": "twenty-20", "name": "Twenty/20 Taphouse", "aka": "", "accountNumber": "S7001", "address": "18 Cedar Grove Ln", "county": "Somerset", "town": "Franklin", "closed": false, "repaired": false, "notes": ["If the elevator is broken we are not using the staircase to go into the basement."]},
-    {"id": "reef-barrel", "name": "Reef & Barrel", "aka": "", "accountNumber": "E1666", "address": "153 Sea Girt Ave", "county": "Monmouth", "town": "Sea Girt", "closed": false, "repaired": false, "notes": ["All kegs will be left outside of the cooler."]},
-    {"id": "calloways", "name": "Calloway's Restaurant & Bar", "aka": "", "accountNumber": "S5425", "address": "597 Main St", "county": "Ocean", "town": "Eagleswood", "closed": false, "repaired": false, "notes": ["If the staircase is slippery or the basement is flooded, do not go downstairs."]},
-    {"id": "brothers", "name": "The Brothers Restaurant", "aka": "", "accountNumber": "B8360", "address": "188 W Front St", "county": "Monmouth", "town": "Red Bank", "closed": false, "repaired": false, "notes": ["Do not go into basement."]},
-    {"id": "englishtown-liquors", "name": "Englishtown Liquors & Convenience Store", "aka": "", "accountNumber": "E8624", "address": "4 Tennent Ave", "county": "Monmouth", "town": "Englishtown", "closed": false, "repaired": false, "notes": ["Stack product only in areas of the cooler that are hand truck accessible."]},
-    {"id": "bay-head-yacht", "name": "Bay Head Yacht Club", "aka": "", "accountNumber": "B1760", "address": "111 Metcalfe St", "county": "Ocean", "town": "Bay Head", "closed": false, "repaired": false, "notes": ["They will come out with the golf cart to take the delivery."]},
-    {"id": "ria-mar", "name": "Ria Mar", "aka": "", "accountNumber": "R4125", "address": "25 Whitehead Ave", "county": "Middlesex", "town": "South River", "closed": false, "repaired": false, "notes": ["Do not stack on platform."]},
-    {"id": "haileys-harp", "name": "Hailey's Harp & Pub", "aka": "", "accountNumber": "D9408", "address": "400 Main St", "county": "Middlesex", "town": "Metuchen", "closed": false, "repaired": false, "notes": ["All product will be left outside cooler."]},
-    {"id": "bond-street", "name": "Bond Street Bar and Grill", "aka": "", "accountNumber": "F1564", "address": "208 Bond St", "county": "Monmouth", "town": "Asbury Park", "closed": false, "repaired": false, "notes": ["November 25, 2026\nInside staircase steps need to be repaired. Account notified."], "waiting": true},
-    {"id": "lacey-moose", "name": "Lacey Moose", "aka": "", "accountNumber": "L0484", "address": "305 Route 9", "county": "Ocean", "town": "Forked River", "closed": false, "repaired": false, "notes": ["October 26, 2026\nCooler floor needs to be repaired. Account notified."], "waiting": true},
-    {"id": "zacharys-long-branch", "name": "Zachary's", "aka": "", "accountNumber": "C0850", "address": "71 Oceanport Ave", "county": "Monmouth", "town": "West Long Branch", "closed": false, "repaired": false, "notes": ["October 15, 2026\nStaircase needs repairs."], "waiting": true}
-  ],
-  "rules": [
-    "No driver or helper should be required to place products on, under, or above shelves, on top of racking, or below racking at a height less than 7 feet.",
-    "Only deliver to locations accessible by hand truck.",
-    "Do not use unsafe staircases, ramps, or floors that could lead to slips or injuries.",
-    "Do not pack out, open cases, or take six-packs or 12-packs out of trays.",
-    "Customer requests to mix and match products on a delivery will not be honored. We are not required to do this.",
-    "Do not exchange breakage for a good case at a customer's request. Broken product cannot be swapped for good product on the truck. Customers can contact their salesman for credits.",
-    "Do not stack kegs on plastic rings or rollers."
-  ],
-  "cod": "Accounts that are consistently on C.O.D. and the customer instructs you'll need to wait for a money order, certified check or regular check you are to call one of the warehouse managers/supervisors:\nPete Kozelnik (848) 992-4670Don Gahagan (732) 735-9870Bill Lauch (732) 546-6031to get instructions.\nThe instructions will basically be to tell the account you have authorization to wait 15 minutes then you'll have to leave.\nIf the account is on C.O.D. and they didn't know \"Surprise C.O.D.\" and they're going to try to get off COD, The instructions will basically be the same, you must call Pete Kozelnik, Don Gahagan or Bill Lauch to get instructions. The warehouse supervisors will always make the final decision before bringing any orders back to the warehouse, or how long you must wait."
-};
+  <script>
+    // 1. INLINE MANIFEST (Enables Chrome Android "Install App" prompt)
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><circle cx="256" cy="256" r="140" fill="#38bdf8"/><text x="256" y="285" font-size="140" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="#0f172a">SL</text></svg>`;
+    const iconUrl = "data:image/svg+xml;base64," + btoa(iconSvg);
 
-(function(){
-  var d = new Date();
-  var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  document.getElementById("updated").textContent = "Last updated " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
-})();
-
-function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
-
-// Secret link check
-const params = new URLSearchParams(window.location.search);
-const sendBtn = document.getElementById("tabbtn-send");
-if (params.get("admin") === "secret") {
-  sendBtn.hidden = false;
-  sendBtn.style.display = "flex";
-} else {
-  sendBtn.hidden = true;
-  sendBtn.style.display = "none";
-}
-
-// Navigation
-function switchTab(tabName) {
-  document.querySelectorAll(".tabbar button").forEach(b => {
-    b.setAttribute("aria-selected", b.dataset.tab === tabName ? "true" : "false");
-  });
-  document.querySelectorAll(".tab-panel").forEach(p => {
-    p.hidden = (p.id !== "tab-" + tabName);
-  });
-  window.scrollTo(0, 0);
-}
-
-document.querySelectorAll(".tabbar button").forEach(btn => {
-  btn.addEventListener("click", (e) => {
-    e.preventDefault();
-    switchTab(btn.dataset.tab);
-  });
-});
-
-// Accounts Render
-const acctInput = document.getElementById("acct-search");
-const acctList = document.getElementById("acct-list");
-let showAllAccts = false;
-
-function renderAccounts() {
-  const needle = acctInput.value.trim().toLowerCase();
-  const looking = showAllAccts || needle;
-  let rows = DATA.accounts.slice();
-  if (needle) rows = rows.filter(a => (a.name+" "+a.aka+" "+a.accountNumber).toLowerCase().includes(needle));
-  rows.sort((a,b) => a.name.localeCompare(b.name));
-
-  if (!looking) { acctList.innerHTML = ""; return; }
-
-  acctList.innerHTML = '<p class="count">'+rows.length+(rows.length===1?" account":" accounts")+'</p>' + (rows.length ? rows.map(a => {
-    const status = a.closed ? '<span class="tag closed">Permanently closed</span>' : a.repaired ? '<span class="tag ok">Repaired</span>' : '';
-    const wait = a.waiting ? '<span class="tag wait">WAITING ON REPAIRS</span>' : '';
-    const street = a.address ? '<p class="meta">'+esc(a.address)+'</p>' : '';
-    const town = '<div class="town-row"><p class="town">'+esc(a.town)+'</p>'+wait+'</div>';
-    const notes = a.notes.map(n => {
-      const text = String(n).trim();
-      const fixed = text.match(/^Repaired\.?(?:\n(.+))?$/i);
-      if (!fixed) return '<div class="note">'+esc(n)+'</div>';
-      return '<div class="note repaired-note">Repaired'+(fixed[1]?" "+esc(fixed[1]):"")+'</div>';
-    }).join("");
-
-    const subject = 'Account update: ' + a.name;
-    const body = 'Account: ' + a.name + (a.accountNumber ? ' #' + a.accountNumber : '') + '\n\nWhat needs updating:\n';
-    const mail = /DuckDuckGo/i.test(navigator.userAgent)
-      ? 'https://mail.google.com/mail/?view=cm&fs=1&to=tomcarcich@gmail.com&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
-      : 'mailto:tomcarcich@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-
-    return '<article class="card'+(a.waiting?' waiting':'')+(a.repaired?' repaired':'')+'">' +
-      '<div class="top">' +
-        '<div>' + '<h2'+(a.closed?' class="closed"':'')+'>'+esc(a.name)+'</h2>' + status + (a.aka?'<p class="aka">'+esc(a.aka)+'</p>':'') + '</div>' +
-        '<div class="side"><a class="update" href="'+mail+'">Needs updating?</a></div>' +
-      '</div>' + street + town + (a.accountNumber?'<p class="meta">#'+esc(a.accountNumber)+'</p>':'') + notes +
-    '</article>';
-  }).join("") : '<p class="count">No account alerts here yet.</p>');
-}
-
-acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
-document.getElementById("show-all").onclick = () => { showAllAccts = true; acctInput.value = ""; renderAccounts(); };
-
-// Click-to-call helper for COD contacts
-function callLinks(text){
-  const people = [
-    ["Pete Kozelnik (848) 992-4670", "tel:+18489924670"],
-    ["Don Gahagan (732) 735-9870", "tel:+17327359870"],
-    ["Bill Lauch (732) 546-6031", "tel:+17325466031"],
-    ["Pete Kozelnik", "tel:+18489924670"],
-    ["Don Gahagan", "tel:+17327359870"],
-    ["Bill Lauch", "tel:+17325466031"]
-  ];
-  let html = "";
-  let rest = text;
-  while (rest.length) {
-    let at = -1;
-    let found = null;
-    people.forEach(function(person){
-      const index = rest.indexOf(person[0]);
-      if (index === -1) return;
-      if (at === -1 || index < at || (index === at && person[0].length > found[0].length)) {
-        at = index;
-        found = person;
-      }
-    });
-    if (!found || at < 0) { html += esc(rest); break; }
-    if (at > 0) html += esc(rest.slice(0, at));
-    const block = found[0].indexOf("(") !== -1 ? " block" : "";
-    html += '<a class="call'+block+'" href="'+found[1]+'">'+esc(found[0])+'</a>';
-    rest = rest.slice(at + found[0].length);
-  }
-  return html;
-}
-
-// Render Driver's Rules + plastic rings photo + C O D's box at the bottom
-document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
-  const photo = r.indexOf("Do not stack kegs") === 0
-    ? '<img class="keg" src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one" onerror="this.style.display=\'none\'">'
-    : '';
-  return '<div class="rule">'+esc(r)+photo+'</div>';
-}).join("") + '<div class="rule"><h3>C O D\'s</h3>'+callLinks(DATA.cod)+'</div>';
-
-// Messages Feed
-const STORAGE_KEY = "steward_line_messages_v1";
-const feedEl = document.getElementById("feed");
-
-function loadLocalMessages() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  } catch (e) {
-    return [];
-  }
-}
-
-function renderMessageList(msgs) {
-  if (!msgs || !msgs.length) {
-    feedEl.innerHTML = '<p class="empty">No active messages.</p>';
-    return;
-  }
-  feedEl.innerHTML = msgs.map(m =>
-    '<article class="msg-card">' +
-      '<div class="msg-head">' +
-        '<h3>' + esc(m.title) + '</h3>' +
-        '<span class="msg-time">' + esc(m.time || "") + '</span>' +
-      '</div>' +
-      '<p class="msg-body">' + esc(m.body) + '</p>' +
-    '</article>'
-  ).join("");
-}
-
-async function refreshMessages() {
-  try {
-    const res = await fetch("/api/messages", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      const msgs = Array.isArray(data) ? data : (data.messages || []);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
-      renderMessageList(msgs);
-      return;
-    }
-  } catch (e) {}
-  renderMessageList(loadLocalMessages());
-}
-
-refreshMessages();
-document.getElementById("refresh").addEventListener("click", refreshMessages);
-
-// Password Check & Message Submission on Send Form
-document.getElementById("send-form").addEventListener("submit", async function(e) {
-  e.preventDefault();
-  const password = document.getElementById("s-password").value;
-  if (password !== "Tom1623") {
-    alert("Incorrect password. Access denied.");
-    return;
-  }
-  const title = document.getElementById("s-title").value.trim();
-  const body = document.getElementById("s-body").value.trim();
-  if (!title || !body) return;
-
-  const now = new Date();
-  const timeStr = now.toLocaleDateString([], { month: "short", day: "numeric" }) + " " +
-                  now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
-  try {
-    await fetch("/api/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password, title, body, time: timeStr })
-    });
-  } catch (err) {}
-
-  const msgs = loadLocalMessages();
-  msgs.unshift({ title, body, time: timeStr });
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
-
-  document.getElementById("s-title").value = "";
-  document.getElementById("s-body").value = "";
-  renderMessageList(msgs);
-  switchTab("messages");
-});
-
-// Helper: Automatically hide the setup instructions once installed or once alerts are enabled
-function syncSetupVisibility() {
-  var isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
-                       window.matchMedia("(display-mode: fullscreen)").matches ||
-                       window.navigator.standalone === true;
-  var wasInstalled = localStorage.getItem("steward_line_installed") === "1";
-  var alertsGranted = ("Notification" in window) && Notification.permission === "granted";
-
-  var setupCard = document.getElementById("setup-card");
-  var quickBar = document.getElementById("quick-alert-bar");
-
-  if (isStandalone || wasInstalled || alertsGranted) {
-    if (setupCard) setupCard.hidden = true;
-    // If installed on Home Screen but notifications aren't enabled yet, show just the single Turn On Alerts button
-    if (quickBar) {
-      quickBar.hidden = alertsGranted || !("Notification" in window);
-    }
-  } else {
-    if (setupCard) setupCard.hidden = false;
-    if (quickBar) quickBar.hidden = true;
-  }
-}
-
-// Push Notifications Registration
-(function(){
-  var VAPID = "BDp-8V3flPehOwJmrIdDoLJ0x9SoqfHXoWE5W6uj2o2o7UuZsvGhw3ODVED7d75FcFt7P9tqA7oCYxrC8fU7coo";
-  var alertsBtn = document.getElementById("enable-alerts-btn");
-  var quickAlertsBtn = document.getElementById("quick-alerts-btn");
-  var alertsStatus = document.getElementById("alerts-status");
-
-  function updateAlertUI() {
-    syncSetupVisibility();
-    if (!("Notification" in window)) {
-      alertsStatus.textContent = "To receive alerts on iPhone, add this page to your Home Screen first, then open it from your Home Screen.";
-      return;
-    }
-    if (Notification.permission === "granted") {
-      alertsStatus.style.color = "#7dcea0";
-      alertsStatus.textContent = "Alerts are turned ON for this phone.";
-      alertsBtn.textContent = "Alerts Enabled";
-    } else if (Notification.permission === "denied") {
-      alertsStatus.style.color = "#ff8b84";
-      alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications so you don't miss messages.";
-    }
-  }
-  updateAlertUI();
-
-  function b64ToBytes(s) {
-    var pad = "=".repeat((4 - (s.length % 4)) % 4);
-    var b64 = (s + pad).replace(/-/g, "+").replace(/_/g, "/");
-    var raw = atob(b64);
-    var out = new Uint8Array(raw.length);
-    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-    return out;
-  }
-
-  function turnOnNotices() {
-    var ask = document.getElementById("noticeAsk");
-    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-      updateAlertUI();
-      return Promise.resolve();
-    }
-    return Notification.requestPermission().then(function(permission) {
-      if (ask) ask.hidden = true;
-      updateAlertUI();
-      if (permission !== "granted") return;
-      return navigator.serviceWorker.ready.then(function(reg) {
-        return reg.pushManager.getSubscription().then(function(existing) {
-          if (existing) return existing;
-          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID) });
-        });
-      }).then(function(sub) {
-        if (!sub) return;
-        return fetch("/api/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
-      });
-    }).catch(function(){});
-  }
-
-  window.turnOnNotices = turnOnNotices;
-  alertsBtn.addEventListener("click", function(){ turnOnNotices(); });
-  if (quickAlertsBtn) quickAlertsBtn.addEventListener("click", function(){ turnOnNotices(); });
-
-  function maybeAsk() {
-    var ask = document.getElementById("noticeAsk");
-    var install = document.getElementById("install");
-    if (!ask || !("Notification" in window) || !("PushManager" in window)) return;
-    if (Notification.permission === "granted") { turnOnNotices(); return; }
-    if (Notification.permission !== "default" || sessionStorage.getItem("aa-notice-hide")) return;
-    if (install && install.classList.contains("open")) return;
-    ask.hidden = false;
-  }
-
-  document.getElementById("noticeYes").onclick = function(){ turnOnNotices(); };
-  document.getElementById("noticeNo").onclick = function(){
-    sessionStorage.setItem("aa-notice-hide", "1");
-    document.getElementById("noticeAsk").hidden = true;
-  };
-  window.aaMaybeAsk = maybeAsk;
-  setTimeout(maybeAsk, 1200);
-})();
-
-// Android Install Popup
-(function(){
-  var android = /Android/i.test(navigator.userAgent);
-  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches;
-  var box = document.getElementById("install");
-  var installBtn = document.getElementById("installNow");
-  var installHelp = document.getElementById("installHelp");
-  var cardInstallBtn = document.getElementById("card-install-btn");
-
-  syncSetupVisibility();
-
-  if (standalone || localStorage.getItem("steward_line_installed") === "1") {
-    cardInstallBtn.hidden = true;
-    return;
-  }
-
-  if (android && !sessionStorage.getItem("aa-install-hide")) {
-    box.classList.add("open");
-  }
-
-  window.addEventListener("appinstalled", function(){
-    localStorage.setItem("steward_line_installed", "1");
-    window.__deferredInstallPrompt = null;
-    box.classList.remove("open");
-    cardInstallBtn.hidden = true;
-    syncSetupVisibility();
-    if (window.aaMaybeAsk) window.aaMaybeAsk();
-  });
-
-  function triggerInstall() {
-    var deferred = window.__deferredInstallPrompt;
-    if (deferred) {
-      deferred.prompt();
-      deferred.userChoice.then(function(choice){
-        window.__deferredInstallPrompt = null;
-        if (choice.outcome === "accepted") {
-          localStorage.setItem("steward_line_installed", "1");
-          box.classList.remove("open");
-          cardInstallBtn.hidden = true;
-          syncSetupVisibility();
-          if (window.aaMaybeAsk) window.aaMaybeAsk();
-        }
-      });
-      return;
-    }
-
-    installHelp.hidden = false;
-    installBtn.textContent = "Got It";
-    installBtn.onclick = function() {
-      box.classList.remove("open");
-      if (window.aaMaybeAsk) window.aaMaybeAsk();
+    const manifestData = {
+      name: "Stuart Lion",
+      short_name: "Stuart Lion",
+      start_url: window.location.origin + "/",
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#0f172a",
+      icons: [
+        { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+        { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+      ]
     };
-  }
+    const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+    document.getElementById("pwa-manifest").setAttribute("href", URL.createObjectURL(manifestBlob));
 
-  installBtn.addEventListener("click", triggerInstall);
-  cardInstallBtn.addEventListener("click", function(){
-    installHelp.hidden = true;
-    installBtn.textContent = "Accept";
-    installBtn.onclick = triggerInstall;
-    box.classList.add("open");
-  });
+    // 2. INLINE SERVICE WORKER (Required for PWA installability & mobile notifications)
+    if ("serviceWorker" in navigator) {
+      const swCode = `
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+        self.addEventListener('fetch', (e) => {});
+        self.addEventListener('notificationclick', (e) => {
+          e.notification.close();
+          e.waitUntil(clients.openWindow('/'));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
 
-  document.getElementById("installLater").addEventListener("click", function(){
-    sessionStorage.setItem("aa-install-hide", "1");
-    box.classList.remove("open");
-    if (window.aaMaybeAsk) window.aaMaybeAsk();
-  });
-})();
-</script>
+    // 3. CAPTURE ANDROID CHROME INSTALL PROMPT
+    let deferredPrompt;
+    const installBtn = document.getElementById("install-btn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove("hidden");
+    });
+
+    async function installApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") installBtn.classList.add("hidden");
+      deferredPrompt = null;
+    }
+
+    // 4. ROUTING (?admin=secret)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("admin") === "secret") {
+      document.getElementById("public-view").classList.add("hidden");
+      document.getElementById("admin-view").classList.remove("hidden");
+    }
+
+    // Restore saved channel name if changed
+    const savedTopic = localStorage.getItem("sl_topic");
+    if (savedTopic) {
+      document.getElementById("topic-input").value = savedTopic;
+      document.getElementById("admin-topic").value = savedTopic;
+    }
+
+    // 5. ENABLE & LISTEN FOR NOTIFICATIONS ON PHONE
+    let eventSource = null;
+
+    async function enableNotifications() {
+      const statusEl = document.getElementById("public-status");
+      const topic = document.getElementById("topic-input").value.trim();
+      if (!topic) return;
+      localStorage.setItem("sl_topic", topic);
+
+      if (!("Notification" in window)) {
+        showStatus(statusEl, "This browser does not support notifications.");
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        showStatus(statusEl, "Permission blocked. Tap the tune icon in Chrome's address bar and set Notifications to Allow.");
+        return;
+      }
+
+      startListening(topic);
+      showStatus(statusEl, "Notifications enabled! Keep this app open or installed. For background alerts even when Chrome is closed, you can also subscribe to '" + topic + "' in the free ntfy Android app.");
+    }
+
+    function startListening(topic) {
+      if (eventSource) eventSource.close();
+      eventSource = new EventSource(`https://ntfy.sh/${encodeURIComponent(topic)}/sse`);
+      eventSource.onmessage = async (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.event === "message") {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+              reg.showNotification(data.title || "Stuart Lion", {
+                body: data.message,
+                icon: iconUrl,
+                vibrate: [200, 100, 200]
+              });
+            } else {
+              new Notification(data.title || "Stuart Lion", { body: data.message });
+            }
+          }
+        } catch (err) {}
+      };
+    }
+
+    // Auto-start listener if permission was already granted
+    if ("Notification" in window && Notification.permission === "granted") {
+      startListening(document.getElementById("topic-input").value.trim());
+    }
+
+    // 6. ADMIN UNLOCK & SEND
+    function unlockAdmin() {
+      const pass = document.getElementById("admin-pass").value;
+      const statusEl = document.getElementById("login-status");
+      if (pass === "Tom1623") {
+        document.getElementById("login-box").classList.add("hidden");
+        document.getElementById("sender-box").classList.remove("hidden");
+      } else {
+        showStatus(statusEl, "Incorrect password.");
+      }
+    }
+
+    async function sendPushAlert() {
+      const topic = document.getElementById("admin-topic").value.trim();
+      const title = document.getElementById("alert-title").value.trim() || "Stuart Lion";
+      const message = document.getElementById("alert-message").value.trim();
+      const statusEl = document.getElementById("admin-status");
+
+      if (!message) {
+        showStatus(statusEl, "Please type a message first.");
+        return;
+      }
+
+      localStorage.setItem("sl_topic", topic);
+      showStatus(statusEl, "Sending...");
+
+      try {
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+          method: "POST",
+          headers: { "Title": title },
+          body: message
+        });
+        if (res.ok) {
+          showStatus(statusEl, "Notification sent!");
+          document.getElementById("alert-message").value = "";
+        } else {
+          showStatus(statusEl, "Failed to send alert.");
+        }
+      } catch (err) {
+        showStatus(statusEl, "Network error while sending alert.");
+      }
+    }
+
+    function showStatus(el, text) {
+      el.textContent = text;
+      el.style.display = "block";
+    }
+  </script>
 </body>
 </html>
