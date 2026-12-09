@@ -8,18 +8,118 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Steward Line</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<title>Steward Line:</title>
 <meta name="apple-mobile-web-app-title" content="Steward Line">
 <meta name="application-name" content="Steward Line">
 <script>
+// 1. Capture Android's native install prompt immediately
 window.__deferredInstallPrompt = null;
 window.addEventListener("beforeinstallprompt", function(e) {
   e.preventDefault();
   window.__deferredInstallPrompt = e;
+  var btn = document.getElementById("installNow");
+  var help = document.getElementById("installHelp");
+  if (btn) {
+    btn.textContent = "Accept";
+    btn.disabled = false;
+  }
+  if (help) help.hidden = true;
 });
+
+// 2. Self-contained Icon, Manifest, and Service Worker generator (no external files required)
+(function() {
+  function makeIconDataUrl(size) {
+    var c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    var ctx = c.getContext("2d");
+
+    // Navy rounded background
+    ctx.fillStyle = "#0d1830";
+    ctx.fillRect(0, 0, size, size);
+
+    // Gold border
+    var pad = Math.round(size * 0.06);
+    ctx.strokeStyle = "#d7a727";
+    ctx.lineWidth = Math.max(4, Math.round(size * 0.04));
+    ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+    // Gold warning triangle
+    ctx.fillStyle = "#d7a727";
+    ctx.beginPath();
+    ctx.moveTo(size * 0.5, size * 0.20);
+    ctx.lineTo(size * 0.80, size * 0.74);
+    ctx.lineTo(size * 0.20, size * 0.74);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dark exclamation mark inside triangle
+    ctx.fillStyle = "#0d1830";
+    var barW = Math.max(4, Math.round(size * 0.075));
+    ctx.fillRect(size * 0.5 - barW / 2, size * 0.36, barW, size * 0.21);
+    ctx.beginPath();
+    ctx.arc(size * 0.5, size * 0.65, barW * 0.58, 0, Math.PI * 2);
+    ctx.fill();
+
+    return c.toDataURL("image/png");
+  }
+
+  try {
+    var icon180 = makeIconDataUrl(180);
+    var icon192 = makeIconDataUrl(192);
+    var icon512 = makeIconDataUrl(512);
+
+    var fav = document.createElement("link");
+    fav.rel = "icon";
+    fav.type = "image/png";
+    fav.href = icon192;
+    document.head.appendChild(fav);
+
+    var apple = document.createElement("link");
+    apple.rel = "apple-touch-icon";
+    apple.sizes = "180x180";
+    apple.href = icon180;
+    document.head.appendChild(apple);
+
+    var pageUrl = location.href.split("#")[0];
+    var manifestObj = {
+      name: "Steward Line",
+      short_name: "Steward Line",
+      start_url: pageUrl,
+      scope: pageUrl.substring(0, pageUrl.lastIndexOf("/") + 1),
+      display: "standalone",
+      background_color: "#0d1830",
+      theme_color: "#0d1830",
+      icons: [
+        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" }
+      ]
+    };
+
+    var mLink = document.createElement("link");
+    mLink.rel = "manifest";
+    mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" }));
+    document.head.appendChild(mLink);
+  } catch (e) {}
+
+  // Register inline Service Worker if sw.js is not present on host
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function() {
+      var swCode = [
+        "self.addEventListener('install', function(e){ self.skipWaiting(); });",
+        "self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });",
+        "self.addEventListener('fetch', function(e){ e.respondWith(fetch(e.request).catch(function(){ return caches.match(e.request); })); });",
+        "self.addEventListener('push', function(e){",
+        "  var d = { title: 'Steward Line', body: 'New message posted.' };",
+        "  if (e.data) { try { d = Object.assign(d, e.data.json()); } catch(err) { d.body = e.data.text(); } }",
+        "  e.waitUntil(self.registration.showNotification(d.title, { body: d.body }));",
+        "});"
+      ].join("\n");
+      var swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function(){});
+    });
+  }
+})();
 </script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box}
@@ -27,8 +127,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box}
 body{margin:0;background:#0d1830;color:#f4efe2;font-family:Segoe UI,system-ui,-apple-system,sans-serif;min-height:100dvh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
 .app{max-width:720px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .topbar{position:sticky;top:0;z-index:5;background:#0d1830;border-bottom:1px solid #d7a727;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;text-align:center}
-.logo-row{display:block;height:64px;width:auto;max-width:100%;margin:0 auto 10px;object-fit:contain}
-.topbar h1{margin:0;color:#d7a727;font-size:clamp(26px, 7vw, 34px);line-height:1.1;font-weight:600}
+.logo-badge{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 8px;border-radius:14px;background:#16243f;border:2px solid #d7a727}
+.topbar h1{margin:0;color:#d7a727;font-size:clamp(26px, 7vw, 34px);line-height:1.1;font-weight:700}
 .updated{margin:6px 0 0;color:#c5c0b0;font-size:13px}
 main{padding:16px}
 .tab-panel[hidden]{display:none !important}
@@ -109,7 +209,13 @@ main{padding:16px}
 <body>
 <div class="app">
 <header class="topbar">
-<img class="logo-row" alt="Steward Line Logo" src="warning-logo.png">
+<div class="logo-badge" aria-hidden="true">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+<path d="M12 2L1 21h22L12 2z" fill="#d7a727"/>
+<rect x="11" y="9" width="2" height="6" fill="#0d1830"/>
+<circle cx="12" cy="17.5" r="1.2" fill="#0d1830"/>
+</svg>
+</div>
 <h1>Steward Line</h1>
 <p class="updated" id="updated">Last updated</p>
 </header>
@@ -394,7 +500,7 @@ function callLinks(text){
 // Render Driver's Rules + plastic rings photo + C O D's box at the bottom
 document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
   const photo = r.indexOf("Do not stack kegs") === 0
-    ? '<img class="keg" src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one">'
+    ? '<img class="keg" src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one" onerror="this.style.display=\'none\'">'
     : '';
   return '<div class="rule">'+esc(r)+photo+'</div>';
 }).join("") + '<div class="rule"><h3>C O D\'s</h3>'+callLinks(DATA.cod)+'</div>';
@@ -478,7 +584,7 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   switchTab("messages");
 });
 
-// Push Notifications & Service Worker Registration
+// Push Notifications Registration
 (function(){
   var VAPID = "BDp-8V3flPehOwJmrIdDoLJ0x9SoqfHXoWE5W6uj2o2o7UuZsvGhw3ODVED7d75FcFt7P9tqA7oCYxrC8fU7coo";
   var alertsBtn = document.getElementById("enable-alerts-btn");
@@ -534,8 +640,6 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   window.turnOnNotices = turnOnNotices;
   alertsBtn.addEventListener("click", function(){ turnOnNotices(); });
 
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
-
   function maybeAsk() {
     var ask = document.getElementById("noticeAsk");
     var install = document.getElementById("install");
@@ -555,7 +659,7 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   setTimeout(maybeAsk, 1200);
 })();
 
-// Android Install Popup — always shows first on Android in a browser tab
+// Android Install Popup
 (function(){
   var android = /Android/i.test(navigator.userAgent);
   var standalone = window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches;
