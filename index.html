@@ -15,11 +15,13 @@
 <meta name="apple-mobile-web-app-title" content="Steward Line">
 <meta name="application-name" content="Steward Line">
 <script>
-// Capture Android's native install prompt immediately before anything else loads
 window.__deferredInstallPrompt = null;
 window.addEventListener("beforeinstallprompt", function(e) {
   e.preventDefault();
   window.__deferredInstallPrompt = e;
+  if (typeof window.__onInstallReady === "function") {
+    window.__onInstallReady(e);
+  }
 });
 </script>
 <style>
@@ -84,14 +86,14 @@ main{padding:16px}
 .tabbar svg{width:24px;height:24px;fill:currentColor;pointer-events:none}
 .tabbar span{pointer-events:none}
 .tabbar button[hidden]{display:none !important}
-.install{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;background:rgba(5,11,24,.8);display:none;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
+.install{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;background:rgba(5,11,24,.85);display:none;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
 .install.open{display:flex}
-.install-card{width:min(100%,520px);max-height:calc(100vh - 48px);overflow:auto;background:#121e38;border:1px solid #d7a727;border-radius:16px;padding:16px;text-align:center}
-.install-card h2{margin:0;color:#d7a727;font-size:22px;line-height:1.25}
-.install-card p{margin:8px 0 0;color:#f4efe2;line-height:1.4}
+.install-card{width:min(100%,460px);max-height:calc(100vh - 48px);overflow:auto;background:#121e38;border:3px solid #d7a727;border-radius:20px;padding:28px 20px;text-align:center}
+.install-card h2{margin:0;color:#d7a727;font-size:26px;line-height:1.25}
+.install-card p{margin:12px 0 0;color:#f4efe2;font-size:16px;line-height:1.4}
 .install-card .help{color:#c5c0b0;font-size:14px}
-.install-card .btn{margin-top:16px}
-.install-card .later{margin-top:12px;background:transparent;border:0;color:#c5c0b0;font-size:15px;padding:8px 16px;cursor:pointer}
+.install-card .btn{margin-top:20px;height:60px;font-size:20px}
+.install-card .later{margin-top:12px;background:transparent;border:0;color:#c5c0b0;font-size:16px;padding:8px 16px;cursor:pointer}
 .notice-ask{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,11,24,.9)}
 .notice-ask[hidden]{display:none !important}
 .notice-card{width:min(100%,460px);background:#121e38;border:3px solid #d7a727;border-radius:20px;padding:32px 20px}
@@ -120,6 +122,8 @@ main{padding:16px}
 <div class="card setup" id="setup-card">
 <h2>Get Alerts on This Phone</h2>
 <p class="setup-warn">You must complete these steps to turn on alerts—if you don't, you will not receive messages or updates on this phone.</p>
+
+<button type="button" id="card-install-btn" class="btn" hidden style="margin-bottom:12px">Install Steward Line App</button>
 
 <div class="setup-sub">iPhone (Apple / Safari)</div>
 <ol class="steps">
@@ -211,7 +215,7 @@ main{padding:16px}
 <div class="install" id="install">
 <div class="install-card">
 <h2>Install Steward Line App on this phone.</h2>
-<p class="help" id="installHelp" hidden>Tap the Chrome menu (⋮) in the top right, then tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+<p>Tap <strong>Accept</strong> below, then tap <strong>Install</strong> when your phone asks.</p>
 <button class="btn" id="installNow" type="button">Accept</button>
 <button class="later" id="installLater" type="button">Not now</button>
 </div>
@@ -471,28 +475,6 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   switchTab("messages");
 });
 
-// Fallback Manifest using your Home Screen icon (icon-180.png)
-(function(){
-  if (document.querySelector('link[rel="manifest"][href="manifest.webmanifest"]')) return;
-  try {
-    var icon = document.querySelector('link[rel="apple-touch-icon"]');
-    var src = icon ? icon.getAttribute("href") : "";
-    var manifest = {
-      name: "Steward Line",
-      short_name: "Steward Line",
-      display: "standalone",
-      background_color: "#0d1830",
-      theme_color: "#0d1830",
-      start_url: location.href.split("#")[0],
-      icons: src ? [{ src: src, sizes: "180x180", type: "image/png", purpose: "any" }] : []
-    };
-    var link = document.createElement("link");
-    link.rel = "manifest";
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
-    document.head.appendChild(link);
-  } catch (e) {}
-})();
-
 // Push Notifications & Service Worker Registration
 (function(){
   var VAPID = "BDp-8V3flPehOwJmrIdDoLJ0x9SoqfHXoWE5W6uj2o2o7UuZsvGhw3ODVED7d75FcFt7P9tqA7oCYxrC8fU7coo";
@@ -567,83 +549,58 @@ document.getElementById("send-form").addEventListener("submit", async function(e
     document.getElementById("noticeAsk").hidden = true;
   };
   window.aaMaybeAsk = maybeAsk;
-  setTimeout(maybeAsk, 800);
+  setTimeout(maybeAsk, 1200);
 })();
 
-// Android Home Screen Install Prompt — immediately triggers Chrome's native install popup on Accept
+// Android Native Install Prompt
 (function(){
-  var android = /Android/i.test(navigator.userAgent);
-  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches;
-  if (!android || standalone || localStorage.getItem("aa-installed") || sessionStorage.getItem("aa-install-hide")) return;
-
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
-
   var box = document.getElementById("install");
   var installBtn = document.getElementById("installNow");
-  var installHelp = document.getElementById("installHelp");
+  var cardInstallBtn = document.getElementById("card-install-btn");
 
-  window.addEventListener("appinstalled", function(){
-    localStorage.setItem("aa-installed", "1");
-    window.__deferredInstallPrompt = null;
-    box.classList.remove("open");
-  });
-
-  // Show the install modal
-  box.classList.add("open");
-
-  function triggerNativeInstall(promptEvent) {
-    promptEvent.prompt();
-    promptEvent.userChoice.then(function(choice){
-      if (choice.outcome === "accepted") {
-        localStorage.setItem("aa-installed", "1");
-      }
-      box.classList.remove("open");
-      if (window.turnOnNotices) window.turnOnNotices();
-    });
-    window.__deferredInstallPrompt = null;
+  function showInstallUI(promptEvent) {
+    window.__deferredInstallPrompt = promptEvent;
+    cardInstallBtn.hidden = false;
+    if (!sessionStorage.getItem("aa-install-hide")) {
+      box.classList.add("open");
+    }
   }
 
-  installBtn.onclick = function(){
+  // If Chrome already fired beforeinstallprompt before this script ran
+  if (window.__deferredInstallPrompt) {
+    showInstallUI(window.__deferredInstallPrompt);
+  }
+  // Or when Chrome fires it right after sw.js registers
+  window.__onInstallReady = showInstallUI;
+
+  window.addEventListener("appinstalled", function(){
+    window.__deferredInstallPrompt = null;
+    box.classList.remove("open");
+    cardInstallBtn.hidden = true;
+    if (window.aaMaybeAsk) window.aaMaybeAsk();
+  });
+
+  async function runNativeInstall() {
     var deferred = window.__deferredInstallPrompt;
-    if (deferred) {
-      triggerNativeInstall(deferred);
-      return;
+    if (!deferred) return;
+    box.classList.remove("open");
+    deferred.prompt();
+    var choice = await deferred.userChoice;
+    window.__deferredInstallPrompt = null;
+    if (choice.outcome === "accepted") {
+      cardInstallBtn.hidden = true;
     }
+    if (window.aaMaybeAsk) window.aaMaybeAsk();
+  }
 
-    // If Chrome is still registering sw.js / manifest, wait up to 2.5 seconds for beforeinstallprompt to arrive
-    installBtn.textContent = "Opening Install...";
-    installBtn.disabled = true;
+  installBtn.addEventListener("click", runNativeInstall);
+  cardInstallBtn.addEventListener("click", runNativeInstall);
 
-    var resolved = false;
-    function onLatePrompt(e) {
-      e.preventDefault();
-      if (resolved) return;
-      resolved = true;
-      window.removeEventListener("beforeinstallprompt", onLatePrompt);
-      installBtn.disabled = false;
-      installBtn.textContent = "Accept";
-      triggerNativeInstall(e);
-    }
-
-    window.addEventListener("beforeinstallprompt", onLatePrompt);
-
-    setTimeout(function(){
-      if (resolved) return;
-      resolved = true;
-      window.removeEventListener("beforeinstallprompt", onLatePrompt);
-      installBtn.disabled = false;
-      installBtn.textContent = "Accept";
-      // Chrome only suppresses beforeinstallprompt if the app is already installed or opened in an in-app browser
-      installHelp.hidden = false;
-      if (window.turnOnNotices) window.turnOnNotices();
-    }, 2500);
-  };
-
-  document.getElementById("installLater").onclick = function(){
+  document.getElementById("installLater").addEventListener("click", function(){
     sessionStorage.setItem("aa-install-hide", "1");
     box.classList.remove("open");
     if (window.aaMaybeAsk) window.aaMaybeAsk();
-  };
+  });
 })();
 </script>
 </body>
