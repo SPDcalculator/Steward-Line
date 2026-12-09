@@ -34,6 +34,11 @@ main{padding:16px}
 .feed-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .feed-head h2{margin:0}
 .feed .empty{text-align:center;color:#9aa3b8;padding:24px 0}
+.msg-card{margin:0 0 12px;background:#16243f;border:1px solid #d7a727;border-left:4px solid #d7a727;border-radius:16px;padding:16px}
+.msg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+.msg-head h3{margin:0;color:#d7a727;font-size:18px}
+.msg-time{color:#9aa3b8;font-size:12px;white-space:nowrap}
+.msg-body{margin:0;color:#f4efe2;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .label{display:block;margin:16px 0 6px;font-weight:600}
 .input{width:100%;height:48px;border:1px solid #d7a727;border-radius:12px;padding:0 12px;color:#f4efe2;background:#16243f;font-size:16px;-webkit-appearance:none;appearance:none}
 .acct-list{list-style:none;padding:0;margin:16px 0}
@@ -52,17 +57,15 @@ main{padding:16px}
 .town{margin:0;color:#c5c0b0;font-size:14px}
 .note{margin-top:12px;background:#1e3156;border-radius:8px;padding:12px;white-space:pre-wrap;font-size:14px;word-break:break-word}
 .note.repaired-note{color:#7dcea0;font-weight:700}
-.rule{background:#16243f;border:1px solid #d7a727;border-radius:12px;padding:16px;margin-bottom:12px;white-space:pre-wrap;font-size:14px}
+.rule{background:#1a2d52;color:#f4efe2;border-radius:12px;padding:14px;margin:0 0 12px;box-shadow:0 0 0 2px #d7a727;white-space:pre-wrap;font-size:14px;line-height:1.45}
 .rule:last-child{margin-bottom:0}
-.rule-media{margin-top:12px;background:#ffffff;border-radius:10px;padding:10px;overflow:hidden}
-.rule-media img{display:block;width:100%;max-width:100%;height:auto;border-radius:6px}
-.cod-contacts{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-.cod-contact{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1e3156;border-radius:8px;padding:10px 12px}
-.cod-contact-name{font-weight:600;color:#f4efe2}
-.call-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;background:#d7a727;color:#102038;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+.rule h3{margin:0 0 12px;text-align:center;color:#fff;font-size:22px;line-height:1.2}
+.rule-media{margin-top:12px;background:#0d1830;border-radius:8px;overflow:hidden}
+.rule-media img{display:block;width:100%;max-width:100%;height:auto}
+.call{color:#d7a727;font-weight:700;text-decoration:underline}
+.call.block{display:block;margin:6px 0}
 .form{display:flex;flex-direction:column;gap:12px}
 .form textarea{height:120px;padding:12px}
-.priority{display:flex;gap:16px;margin-top:8px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0d1830;border-top:1px solid #d7a727;display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
 .tabbar button{flex:1;min-height:48px;background:transparent;border:0;color:#c5c0b0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .tabbar button[aria-selected="true"]{color:#d7a727}
@@ -212,13 +215,9 @@ const DATA = {
     "Do not pack out, open cases, or take six-packs or 12-packs out of trays.",
     "Customer requests to mix and match products on a delivery will not be honored. We are not required to do this.",
     "Do not exchange breakage for a good case at a customer's request. Broken product cannot be swapped for good product on the truck. Customers can contact their salesman for credits.",
-    "Do not stack kegs on plastic rings or rollers.",
-    "CODs: All CODs must be collected at the time of delivery. If there is an issue collecting payment, contact one of the contacts below before leaving the account."
+    "Do not stack kegs on plastic rings or rollers."
   ],
-  "codContacts": [
-    {"name": "Contact Name 1", "phone": "732-555-0101"},
-    {"name": "Contact Name 2", "phone": "732-555-0102"}
-  ]
+  "cod": "Accounts that are consistently on C.O.D. and the customer instructs you'll need to wait for a money order, certified check or regular check you are to call one of the warehouse managers/supervisors:\nPete Kozelnik (848) 992-4670Don Gahagan (732) 735-9870Bill Lauch (732) 546-6031to get instructions.\nThe instructions will basically be to tell the account you have authorization to wait 15 minutes then you'll have to leave.\nIf the account is on C.O.D. and they didn't know \"Surprise C.O.D.\" and they're going to try to get off COD, The instructions will basically be the same, you must call Pete Kozelnik, Don Gahagan or Bill Lauch to get instructions. The warehouse supervisors will always make the final decision before bringing any orders back to the warehouse, or how long you must wait."
 };
 
 function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
@@ -277,7 +276,7 @@ alertsBtn.addEventListener("click", async () => {
     alert("First add Steward Line to your Home Screen using the instructions above, then open it from your Home Screen and tap Enable Alerts Now.");
     return;
   }
-  const perm = await Notification.requestPermission();
+  await Notification.requestPermission();
   updateAlertStatus();
 });
 
@@ -309,7 +308,9 @@ function renderAccounts() {
 
     const subject = 'Account update: ' + a.name;
     const body = 'Account: ' + a.name + (a.accountNumber ? ' #' + a.accountNumber : '') + '\n\nWhat needs updating:\n';
-    const mail = 'mailto:tomcarcich@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    const mail = /DuckDuckGo/i.test(navigator.userAgent)
+      ? 'https://mail.google.com/mail/?view=cm&fs=1&to=tomcarcich@gmail.com&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+      : 'mailto:tomcarcich@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 
     return '<article class="card'+(a.waiting?' waiting':'')+(a.repaired?' repaired':'')+'">' +
       '<div class="top">' +
@@ -323,33 +324,102 @@ function renderAccounts() {
 acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
 document.getElementById("show-all").onclick = () => { showAllAccts = true; acctInput.value = ""; renderAccounts(); };
 
-// Render Driver's Rules into its dedicated tab
-document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
-  let extra = '';
-  if (/plastic rings or rollers/i.test(r)) {
-    extra = '<div class="rule-media"><img src="plastic-rings.png" alt="Do not stack kegs on plastic rings or rollers"></div>';
+// Click-to-call helper for COD contacts
+function callLinks(text){
+  const people = [
+    ["Pete Kozelnik (848) 992-4670", "tel:+18489924670"],
+    ["Don Gahagan (732) 735-9870", "tel:+17327359870"],
+    ["Bill Lauch (732) 546-6031", "tel:+17325466031"],
+    ["Pete Kozelnik", "tel:+18489924670"],
+    ["Don Gahagan", "tel:+17327359870"],
+    ["Bill Lauch", "tel:+17325466031"]
+  ];
+  let html = "";
+  let rest = text;
+  while (rest.length) {
+    let at = -1;
+    let found = null;
+    people.forEach(function(person){
+      const index = rest.indexOf(person[0]);
+      if (index === -1) return;
+      if (at === -1 || index < at || (index === at && person[0].length > found[0].length)) {
+        at = index;
+        found = person;
+      }
+    });
+    if (!found || at < 0) { html += esc(rest); break; }
+    if (at > 0) html += esc(rest.slice(0, at));
+    const block = found[0].indexOf("(") !== -1 ? " block" : "";
+    html += '<a class="call'+block+'" href="'+found[1]+'">'+esc(found[0])+'</a>';
+    rest = rest.slice(at + found[0].length);
   }
-  if (/^CODs:/i.test(r) && DATA.codContacts && DATA.codContacts.length) {
-    extra += '<div class="cod-contacts">' + DATA.codContacts.map(c => {
-      const tel = String(c.phone).replace(/[^+\d]/g, '');
-      return '<div class="cod-contact">' +
-        '<span class="cod-contact-name">' + esc(c.name) + '</span>' +
-        '<a class="call-btn" href="tel:' + tel + '">' + esc(c.phone) + '</a>' +
-      '</div>';
-    }).join('') + '</div>';
-  }
-  return '<div class="rule">'+esc(r)+extra+'</div>';
-}).join("");
+  return html;
+}
 
-// Password Check on Send Form
+// Render Driver's Rules + C O D's box at the bottom
+document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
+  const extra = /plastic rings or rollers/i.test(r)
+    ? '<div class="rule-media"><img src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one"></div>'
+    : '';
+  return '<div class="rule">'+esc(r)+extra+'</div>';
+}).join("") + '<div class="rule"><h3>C O D\'s</h3>'+callLinks(DATA.cod)+'</div>';
+
+// Messages Feed (localStorage persistence so messages appear immediately)
+const STORAGE_KEY = "steward_line_messages_v1";
+const feedEl = document.getElementById("feed");
+
+function loadMessages() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function renderMessages() {
+  const msgs = loadMessages();
+  if (!msgs.length) {
+    feedEl.innerHTML = '<p class="empty">No active messages.</p>';
+    return;
+  }
+  feedEl.innerHTML = msgs.map(m =>
+    '<article class="msg-card">' +
+      '<div class="msg-head">' +
+        '<h3>' + esc(m.title) + '</h3>' +
+        '<span class="msg-time">' + esc(m.time) + '</span>' +
+      '</div>' +
+      '<p class="msg-body">' + esc(m.body) + '</p>' +
+    '</article>'
+  ).join("");
+}
+
+renderMessages();
+document.getElementById("refresh").addEventListener("click", renderMessages);
+
+// Password Check & Message Submission on Send Form
 document.getElementById("send-form").addEventListener("submit", function(e) {
   e.preventDefault();
   const password = document.getElementById("s-password").value;
-  if (password === "Tom1623") {
-    alert("Authorization successful. Processing message...");
-  } else {
+  if (password !== "Tom1623") {
     alert("Incorrect password. Access denied.");
+    return;
   }
+  const title = document.getElementById("s-title").value.trim();
+  const body = document.getElementById("s-body").value.trim();
+  if (!title || !body) return;
+
+  const now = new Date();
+  const timeStr = now.toLocaleDateString([], { month: "short", day: "numeric" }) + " " +
+                  now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  const msgs = loadMessages();
+  msgs.unshift({ title, body, time: timeStr });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
+
+  document.getElementById("s-title").value = "";
+  document.getElementById("s-body").value = "";
+  renderMessages();
+  switchTab("messages");
 });
 </script>
 </body>
