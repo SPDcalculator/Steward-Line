@@ -208,7 +208,7 @@ main{padding:16px}
 </div>
 </div>
 
-<!-- ANDROID INSTALL PROMPT (FIRST THING SHOWN ON ANDROID) -->
+<!-- ANDROID INSTALL PROMPT -->
 <div class="install" id="install">
 <div class="install-card">
 <h2>Install Steward Line App on this phone.</h2>
@@ -595,7 +595,6 @@ document.getElementById("send-form").addEventListener("submit", async function(e
       return;
     }
 
-    // If Chrome has not fired beforeinstallprompt, show the exact 3-dot Chrome steps right inside the modal
     installHelp.hidden = false;
     installBtn.textContent = "Got It";
     installBtn.onclick = function() {
