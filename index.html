@@ -44,11 +44,9 @@ window.addEventListener("beforeinstallprompt", function(e) {
     c.height = size;
     var ctx = c.getContext("2d");
 
-    // Outer #0d1830 canvas fill (ensures clean corners on Android adaptive icons)
     ctx.fillStyle = "#0d1830";
     ctx.fillRect(0, 0, size, size);
 
-    // Inner #16243f rounded square with #d7a727 border matching .logo-badge
     var inset = Math.round(size * 0.08);
     var boxSize = size - inset * 2;
     var radius = Math.round(boxSize * 0.26);
@@ -61,7 +59,6 @@ window.addEventListener("beforeinstallprompt", function(e) {
     ctx.strokeStyle = "#d7a727";
     ctx.stroke();
 
-    // Scale and center the 24x24 header warning triangle SVG inside the badge
     var iconScale = (boxSize * 0.62) / 24;
     var offsetX = (size - 24 * iconScale) / 2;
     var offsetY = (size - 24 * iconScale) / 2;
@@ -70,7 +67,6 @@ window.addEventListener("beforeinstallprompt", function(e) {
     ctx.translate(offsetX, offsetY);
     ctx.scale(iconScale, iconScale);
 
-    // Gold triangle: M12 2 L1 21 H23 Z
     ctx.fillStyle = "#d7a727";
     ctx.beginPath();
     ctx.moveTo(12, 2);
@@ -79,7 +75,6 @@ window.addEventListener("beforeinstallprompt", function(e) {
     ctx.closePath();
     ctx.fill();
 
-    // Cutout exclamation bar & dot in #16243f
     ctx.fillStyle = "#16243f";
     ctx.fillRect(11, 9, 2, 6);
     ctx.beginPath();
@@ -128,7 +123,6 @@ window.addEventListener("beforeinstallprompt", function(e) {
     document.head.appendChild(mLink);
   } catch (e) {}
 
-  // Register Service Worker (sw.js in repository root)
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function() {
       var swCode = [
@@ -250,7 +244,6 @@ main{padding:16px}
 <main>
 <!-- MESSAGES -->
 <section id="tab-messages" class="tab-panel">
-<!-- Notification button shown ONLY after app is installed and opened from Home Screen -->
 <div class="quick-alert-bar" id="quick-alert-bar" hidden>
 <button type="button" id="quick-alerts-btn" class="btn">Turn On Alerts on This Phone</button>
 </div>
@@ -553,20 +546,18 @@ document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
   return '<div class="rule">'+esc(r)+photo+'</div>';
 }).join("") + '<div class="rule"><h3>C O D\'s</h3>'+callLinks(DATA.cod)+'</div>';
 
-// Helper: Check whether app is opened from Home Screen (installed standalone mode)
 function isInstalledStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches ||
          window.matchMedia("(display-mode: fullscreen)").matches ||
          window.navigator.standalone === true;
 }
 
-// Helper: Check whether device is an iPhone / iPad
 function isIOSDevice() {
   return (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) ||
          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
-// Messages Feed + Push Alerts (via ntfy.sh - no backend server required)
+// Messages Feed + Push Alerts (via ntfy.sh)
 const STORAGE_KEY = "steward_line_messages_v1";
 const NTFY_TOPIC = "steward-line-tom1623";
 const feedEl = document.getElementById("feed");
@@ -614,7 +605,6 @@ async function refreshMessages() {
 refreshMessages();
 document.getElementById("refresh").addEventListener("click", refreshMessages);
 
-// Password Check & Message Submission on Send Form
 document.getElementById("send-form").addEventListener("submit", async function(e) {
   e.preventDefault();
   const password = document.getElementById("s-password").value;
@@ -638,23 +628,20 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   switchTab("messages");
 });
 
-// Keep old static install card permanently hidden; show quick bar only if installed and permission not yet granted
 function syncSetupVisibility() {
-  var standalone = isInstalledStandalone();
   var alertsGranted = ("Notification" in window) && Notification.permission === "granted";
-
   var setupCard = document.getElementById("setup-card");
   var quickBar = document.getElementById("quick-alert-bar");
 
   if (setupCard) setupCard.hidden = true;
   if (quickBar) {
-    quickBar.hidden = !standalone || alertsGranted || !("Notification" in window);
+    quickBar.hidden = alertsGranted || !("Notification" in window);
   }
 }
 
 var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0PDAA5-wVzv6Y7EdgKrgy6T-wySgs74";
 
-// Push Notifications & Device-Specific Modals (iOS Safari vs Android / Installed App)
+// Push Notifications & Device-Specific Modals
 (function(){
   var quickAlertsBtn = document.getElementById("quick-alerts-btn");
   var alertsStatus = document.getElementById("alerts-status");
@@ -662,6 +649,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   var iosGotIt = document.getElementById("iosInstallGotIt");
   var stream = null;
   var noticeTimer = null;
+  var dismissedThisLoad = false;
 
   function startAlertStream() {
     if (stream || !("Notification" in window) || Notification.permission !== "granted") return;
@@ -687,9 +675,9 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
         alertsStatus.textContent = "Alerts are turned ON for this phone.";
       }
       startAlertStream();
-    } else if (Notification.permission === "denied" && isInstalledStandalone() && alertsStatus) {
+    } else if (Notification.permission === "denied" && alertsStatus) {
       alertsStatus.style.color = "#ff8b84";
-      alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications so you don't miss messages.";
+      alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications.";
     }
   }
   updateAlertUI();
@@ -711,8 +699,8 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     var installBox = document.getElementById("install");
     if (!ask || !("Notification" in window)) return;
     if (Notification.permission === "granted") { turnOnNotices(); return; }
-    if (Notification.permission !== "default" || sessionStorage.getItem("aa-notice-hide")) return;
-    // Wait until the install modal closes before showing the notification modal
+    if (Notification.permission !== "default" || dismissedThisLoad) return;
+    // If Android install modal is still visible on screen, re-check once it closes
     if (installBox && installBox.classList.contains("open")) return;
     ask.hidden = false;
   }
@@ -724,26 +712,20 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
 
   document.getElementById("noticeYes").onclick = function(){ turnOnNotices(); };
   document.getElementById("noticeNo").onclick = function(){
-    sessionStorage.setItem("aa-notice-hide", "1");
+    dismissedThisLoad = true;
     document.getElementById("noticeAsk").hidden = true;
   };
   if (iosGotIt) {
     iosGotIt.onclick = function(){
-      sessionStorage.setItem("aa-ios-install-hide", "1");
       if (iosAsk) iosAsk.hidden = true;
     };
   }
 
   window.aaScheduleNoticeModal = scheduleNoticeModal;
 
-  // Device onboarding flow on page load
   if (isIOSDevice() && !isInstalledStandalone()) {
-    // iPhone in regular Safari browser: show Home Screen installation instructions modal
-    if (iosAsk && !sessionStorage.getItem("aa-ios-install-hide")) {
-      iosAsk.hidden = false;
-    }
+    if (iosAsk) iosAsk.hidden = false;
   } else {
-    // Start 5-second timer immediately on page load (if install popup opens, it re-triggers once closed)
     scheduleNoticeModal();
   }
 })();
@@ -764,7 +746,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     return;
   }
 
-  if (android && !sessionStorage.getItem("aa-install-hide")) {
+  if (android) {
     box.classList.add("open");
   }
 
@@ -783,6 +765,9 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
 
   function triggerInstall() {
     var deferred = window.__deferredInstallPrompt;
+    // Close our custom install modal and start the 5-second notice timer right away
+    closeInstallAndScheduleNotices();
+
     if (deferred) {
       deferred.prompt();
       deferred.userChoice.then(function(choice){
@@ -792,16 +777,11 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
           if (cardInstallBtn) cardInstallBtn.hidden = true;
           syncSetupVisibility();
         }
-        closeInstallAndScheduleNotices();
       });
-      return;
+    } else {
+      // If Chrome didn't supply native prompt (e.g., already installed on device), still run the 5s notice timer
+      if (installHelp) installHelp.hidden = false;
     }
-
-    installHelp.hidden = false;
-    installBtn.textContent = "Got It";
-    installBtn.onclick = function() {
-      closeInstallAndScheduleNotices();
-    };
   }
 
   installBtn.addEventListener("click", triggerInstall);
@@ -815,7 +795,6 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   }
 
   document.getElementById("installLater").addEventListener("click", function(){
-    sessionStorage.setItem("aa-install-hide", "1");
     closeInstallAndScheduleNotices();
   });
 })();
