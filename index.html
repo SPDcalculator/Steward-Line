@@ -128,18 +128,14 @@ window.addEventListener("beforeinstallprompt", function(e) {
     document.head.appendChild(mLink);
   } catch (e) {}
 
-  // Register inline Service Worker if sw.js is not present on host
+  // Register Service Worker (sw.js in repository root)
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function() {
       var swCode = [
         "self.addEventListener('install', function(e){ self.skipWaiting(); });",
         "self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });",
         "self.addEventListener('fetch', function(e){ e.respondWith(fetch(e.request).catch(function(){ return caches.match(e.request); })); });",
-        "self.addEventListener('push', function(e){",
-        "  var d = { title: 'Steward Line', body: 'New message posted.' };",
-        "  if (e.data) { try { d = Object.assign(d, e.data.json()); } catch(err) { d.body = e.data.text(); } }",
-        "  e.waitUntil(self.registration.showNotification(d.title, { body: d.body }));",
-        "});"
+        "self.addEventListener('notificationclick', function(e){ e.notification.close(); e.waitUntil(clients.openWindow('/')); });"
       ].join("\n");
       var swBlob = new Blob([swCode], { type: "application/javascript" });
       navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function(){});
@@ -251,15 +247,15 @@ main{padding:16px}
 <main>
 <!-- MESSAGES -->
 <section id="tab-messages" class="tab-panel">
-<!-- Compact button shown only if app is installed from Home Screen but notifications aren't enabled yet -->
+<!-- Notification button shown ONLY after app is installed and opened from Home Screen -->
 <div class="quick-alert-bar" id="quick-alert-bar" hidden>
 <button type="button" id="quick-alerts-btn" class="btn">Turn On Alerts on This Phone</button>
 </div>
 
-<!-- Full setup instructions (automatically hidden once installed or once alerts are enabled) -->
+<!-- Install instructions (shown in browser before installing; no notification button here) -->
 <div class="card setup" id="setup-card">
-<h2>Get Alerts on This Phone</h2>
-<p class="setup-warn">You must complete these steps to turn on alerts—if you don't, you will not receive messages or updates on this phone.</p>
+<h2>Install Steward Line on This Phone</h2>
+<p class="setup-warn">Install the app to your Home Screen first. Once you open it from your Home Screen, you can turn on phone alerts.</p>
 
 <button type="button" id="card-install-btn" class="btn" style="margin-bottom:12px">Install Steward Line App</button>
 
@@ -268,7 +264,7 @@ main{padding:16px}
 <li>Open this page in <strong>Safari</strong>.</li>
 <li>Tap the <strong>Share</strong> button at the bottom of the screen (square with an arrow pointing up).</li>
 <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
-<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Allow</strong> when asked for notifications.</li>
+<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Turn On Alerts on This Phone</strong>.</li>
 </ol>
 
 <div class="setup-sub">Android (Chrome)</div>
@@ -276,11 +272,10 @@ main{padding:16px}
 <li>Open this page in <strong>Chrome</strong>.</li>
 <li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
 <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
-<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Allow</strong> when asked for notifications.</li>
+<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Turn On Alerts on This Phone</strong>.</li>
 </ol>
 
-<button type="button" id="enable-alerts-btn" class="btn">Enable Alerts Now</button>
-<p class="tip" id="alerts-status">After installing to your Home Screen, tap Enable Alerts Now and choose Allow.</p>
+<p class="tip" id="alerts-status"></p>
 </div>
 
 <div class="feed-head">
@@ -340,7 +335,7 @@ main{padding:16px}
 </nav>
 </div>
 
-<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT -->
+<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT (ONLY SHOWN WHEN OPENED AS INSTALLED APP) -->
 <div class="notice-ask" id="noticeAsk" hidden>
 <div class="notice-card">
 <p>Allow notices on this phone?</p>
@@ -540,16 +535,20 @@ document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
   return '<div class="rule">'+esc(r)+photo+'</div>';
 }).join("") + '<div class="rule"><h3>C O D\'s</h3>'+callLinks(DATA.cod)+'</div>';
 
-// Messages Feed
+// Helper: Check whether app is opened from Home Screen (installed standalone mode)
+function isInstalledStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+         window.matchMedia("(display-mode: fullscreen)").matches ||
+         window.navigator.standalone === true;
+}
+
+// Messages Feed + Push Alerts (via ntfy.sh - no backend server required)
 const STORAGE_KEY = "steward_line_messages_v1";
+const NTFY_TOPIC = "steward-line-tom1623";
 const feedEl = document.getElementById("feed");
 
 function loadLocalMessages() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  } catch (e) {
-    return [];
-  }
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch (e) { return []; }
 }
 
 function renderMessageList(msgs) {
@@ -570,10 +569,16 @@ function renderMessageList(msgs) {
 
 async function refreshMessages() {
   try {
-    const res = await fetch("/api/messages", { cache: "no-store" });
+    const res = await fetch("https://ntfy.sh/" + NTFY_TOPIC + "/json?poll=1", { cache: "no-store" });
     if (res.ok) {
-      const data = await res.json();
-      const msgs = Array.isArray(data) ? data : (data.messages || []);
+      const text = await res.text();
+      const msgs = text.trim().split("\n").filter(Boolean).map(line => {
+        const item = JSON.parse(line);
+        const d = new Date(item.time * 1000);
+        const timeStr = d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " +
+                        d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        return { title: item.title || "Steward Line", body: item.message || "", time: timeStr };
+      }).reverse();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
       renderMessageList(msgs);
       return;
@@ -597,46 +602,34 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   const body = document.getElementById("s-body").value.trim();
   if (!title || !body) return;
 
-  const now = new Date();
-  const timeStr = now.toLocaleDateString([], { month: "short", day: "numeric" }) + " " +
-                  now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
-  try {
-    await fetch("/api/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password, title, body, time: timeStr })
-    });
-  } catch (err) {}
-
-  const msgs = loadLocalMessages();
-  msgs.unshift({ title, body, time: timeStr });
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
+  await fetch("https://ntfy.sh/" + NTFY_TOPIC, {
+    method: "POST",
+    headers: { "Title": title },
+    body: body
+  });
 
   document.getElementById("s-title").value = "";
   document.getElementById("s-body").value = "";
-  renderMessageList(msgs);
+  await refreshMessages();
   switchTab("messages");
 });
 
-// Helper: Automatically hide the setup instructions once installed or once alerts are enabled
+// Show Notification Button ONLY after installed and opened from Home Screen
 function syncSetupVisibility() {
-  var isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
-                       window.matchMedia("(display-mode: fullscreen)").matches ||
-                       window.navigator.standalone === true;
-  var wasInstalled = localStorage.getItem("steward_line_installed") === "1";
+  var standalone = isInstalledStandalone();
   var alertsGranted = ("Notification" in window) && Notification.permission === "granted";
 
   var setupCard = document.getElementById("setup-card");
   var quickBar = document.getElementById("quick-alert-bar");
 
-  if (isStandalone || wasInstalled || alertsGranted) {
+  if (standalone) {
+    // Opened from Home Screen: hide install card and show Turn On Alerts button until granted
     if (setupCard) setupCard.hidden = true;
-    // If installed on Home Screen but notifications aren't enabled yet, show just the single Turn On Alerts button
     if (quickBar) {
       quickBar.hidden = alertsGranted || !("Notification" in window);
     }
   } else {
+    // Still in regular browser: show install instructions, hide notification button
     if (setupCard) setupCard.hidden = false;
     if (quickBar) quickBar.hidden = true;
   }
@@ -644,70 +637,60 @@ function syncSetupVisibility() {
 
 // Push Notifications Registration
 (function(){
-  var VAPID = "BDp-8V3flPehOwJmrIdDoLJ0x9SoqfHXoWE5W6uj2o2o7UuZsvGhw3ODVED7d75FcFt7P9tqA7oCYxrC8fU7coo";
-  var alertsBtn = document.getElementById("enable-alerts-btn");
   var quickAlertsBtn = document.getElementById("quick-alerts-btn");
   var alertsStatus = document.getElementById("alerts-status");
+  var stream = null;
+
+  function startAlertStream() {
+    if (stream || !("Notification" in window) || Notification.permission !== "granted") return;
+    stream = new EventSource("https://ntfy.sh/" + NTFY_TOPIC + "/sse");
+    stream.onmessage = function(ev) {
+      try {
+        var data = JSON.parse(ev.data);
+        if (data.event !== "message") return;
+        refreshMessages();
+        navigator.serviceWorker.ready.then(function(reg) {
+          reg.showNotification(data.title || "Steward Line", { body: data.message });
+        });
+      } catch (err) {}
+    };
+  }
 
   function updateAlertUI() {
     syncSetupVisibility();
-    if (!("Notification" in window)) {
-      alertsStatus.textContent = "To receive alerts on iPhone, add this page to your Home Screen first, then open it from your Home Screen.";
-      return;
-    }
+    if (!("Notification" in window)) return;
     if (Notification.permission === "granted") {
-      alertsStatus.style.color = "#7dcea0";
-      alertsStatus.textContent = "Alerts are turned ON for this phone.";
-      alertsBtn.textContent = "Alerts Enabled";
-    } else if (Notification.permission === "denied") {
+      if (alertsStatus) {
+        alertsStatus.style.color = "#7dcea0";
+        alertsStatus.textContent = "Alerts are turned ON for this phone.";
+      }
+      startAlertStream();
+    } else if (Notification.permission === "denied" && isInstalledStandalone() && alertsStatus) {
       alertsStatus.style.color = "#ff8b84";
       alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications so you don't miss messages.";
     }
   }
   updateAlertUI();
 
-  function b64ToBytes(s) {
-    var pad = "=".repeat((4 - (s.length % 4)) % 4);
-    var b64 = (s + pad).replace(/-/g, "+").replace(/_/g, "/");
-    var raw = atob(b64);
-    var out = new Uint8Array(raw.length);
-    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-    return out;
-  }
-
   function turnOnNotices() {
     var ask = document.getElementById("noticeAsk");
-    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-      updateAlertUI();
-      return Promise.resolve();
-    }
+    if (!("Notification" in window)) { updateAlertUI(); return Promise.resolve(); }
     return Notification.requestPermission().then(function(permission) {
       if (ask) ask.hidden = true;
       updateAlertUI();
-      if (permission !== "granted") return;
-      return navigator.serviceWorker.ready.then(function(reg) {
-        return reg.pushManager.getSubscription().then(function(existing) {
-          if (existing) return existing;
-          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID) });
-        });
-      }).then(function(sub) {
-        if (!sub) return;
-        return fetch("/api/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
-      });
     }).catch(function(){});
   }
 
   window.turnOnNotices = turnOnNotices;
-  alertsBtn.addEventListener("click", function(){ turnOnNotices(); });
   if (quickAlertsBtn) quickAlertsBtn.addEventListener("click", function(){ turnOnNotices(); });
 
   function maybeAsk() {
     var ask = document.getElementById("noticeAsk");
-    var install = document.getElementById("install");
-    if (!ask || !("Notification" in window) || !("PushManager" in window)) return;
+    // Only prompt for notifications when opened from Home Screen after installation
+    if (!isInstalledStandalone()) return;
+    if (!ask || !("Notification" in window)) return;
     if (Notification.permission === "granted") { turnOnNotices(); return; }
     if (Notification.permission !== "default" || sessionStorage.getItem("aa-notice-hide")) return;
-    if (install && install.classList.contains("open")) return;
     ask.hidden = false;
   }
 
@@ -723,7 +706,7 @@ function syncSetupVisibility() {
 // Android Install Popup
 (function(){
   var android = /Android/i.test(navigator.userAgent);
-  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches;
+  var standalone = isInstalledStandalone();
   var box = document.getElementById("install");
   var installBtn = document.getElementById("installNow");
   var installHelp = document.getElementById("installHelp");
@@ -731,7 +714,7 @@ function syncSetupVisibility() {
 
   syncSetupVisibility();
 
-  if (standalone || localStorage.getItem("steward_line_installed") === "1") {
+  if (standalone) {
     cardInstallBtn.hidden = true;
     return;
   }
@@ -746,7 +729,6 @@ function syncSetupVisibility() {
     box.classList.remove("open");
     cardInstallBtn.hidden = true;
     syncSetupVisibility();
-    if (window.aaMaybeAsk) window.aaMaybeAsk();
   });
 
   function triggerInstall() {
@@ -760,7 +742,6 @@ function syncSetupVisibility() {
           box.classList.remove("open");
           cardInstallBtn.hidden = true;
           syncSetupVisibility();
-          if (window.aaMaybeAsk) window.aaMaybeAsk();
         }
       });
       return;
@@ -770,7 +751,6 @@ function syncSetupVisibility() {
     installBtn.textContent = "Got It";
     installBtn.onclick = function() {
       box.classList.remove("open");
-      if (window.aaMaybeAsk) window.aaMaybeAsk();
     };
   }
 
@@ -785,7 +765,6 @@ function syncSetupVisibility() {
   document.getElementById("installLater").addEventListener("click", function(){
     sessionStorage.setItem("aa-install-hide", "1");
     box.classList.remove("open");
-    if (window.aaMaybeAsk) window.aaMaybeAsk();
   });
 })();
 </script>
