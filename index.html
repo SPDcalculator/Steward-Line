@@ -338,7 +338,7 @@ main{padding:16px}
 </nav>
 </div>
 
-<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT (POPS UP AFTER 5 SECONDS ON ANDROID & INSTALLED APPS) -->
+<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT (POPS UP 5 SECONDS AFTER PAGE LOAD / INSTALL PROMPT CLOSES) -->
 <div class="notice-ask" id="noticeAsk" hidden>
 <div class="notice-card">
 <p>Allow notices on this phone?</p>
@@ -712,7 +712,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     if (!ask || !("Notification" in window)) return;
     if (Notification.permission === "granted") { turnOnNotices(); return; }
     if (Notification.permission !== "default" || sessionStorage.getItem("aa-notice-hide")) return;
-    // Wait if Android install prompt is still open on screen
+    // Wait until the install modal closes before showing the notification modal
     if (installBox && installBox.classList.contains("open")) return;
     ask.hidden = false;
   }
@@ -736,15 +736,14 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
 
   window.aaScheduleNoticeModal = scheduleNoticeModal;
 
-  // Decide device onboarding flow on load
+  // Device onboarding flow on page load
   if (isIOSDevice() && !isInstalledStandalone()) {
-    // iPhone in regular browser: show Home Screen installation instructions modal
+    // iPhone in regular Safari browser: show Home Screen installation instructions modal
     if (iosAsk && !sessionStorage.getItem("aa-ios-install-hide")) {
       iosAsk.hidden = false;
     }
   } else {
-    // Android (browser or installed) OR iPhone opened from Home Screen:
-    // Pop up the Allow Notices modal after 5 seconds
+    // Start 5-second timer immediately on page load (if install popup opens, it re-triggers once closed)
     scheduleNoticeModal();
   }
 })();
@@ -769,13 +768,17 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     box.classList.add("open");
   }
 
+  function closeInstallAndScheduleNotices() {
+    box.classList.remove("open");
+    if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
+  }
+
   window.addEventListener("appinstalled", function(){
     localStorage.setItem("steward_line_installed", "1");
     window.__deferredInstallPrompt = null;
-    box.classList.remove("open");
     if (cardInstallBtn) cardInstallBtn.hidden = true;
     syncSetupVisibility();
-    if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
+    closeInstallAndScheduleNotices();
   });
 
   function triggerInstall() {
@@ -786,11 +789,10 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
         window.__deferredInstallPrompt = null;
         if (choice.outcome === "accepted") {
           localStorage.setItem("steward_line_installed", "1");
-          box.classList.remove("open");
           if (cardInstallBtn) cardInstallBtn.hidden = true;
           syncSetupVisibility();
-          if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
         }
+        closeInstallAndScheduleNotices();
       });
       return;
     }
@@ -798,8 +800,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     installHelp.hidden = false;
     installBtn.textContent = "Got It";
     installBtn.onclick = function() {
-      box.classList.remove("open");
-      if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
+      closeInstallAndScheduleNotices();
     };
   }
 
@@ -815,8 +816,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
 
   document.getElementById("installLater").addEventListener("click", function(){
     sessionStorage.setItem("aa-install-hide", "1");
-    box.classList.remove("open");
-    if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
+    closeInstallAndScheduleNotices();
   });
 })();
 </script>
