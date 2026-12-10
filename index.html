@@ -409,7 +409,7 @@ const DATA = {
 (function(){
   var d = new Date();
   var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  document.getElementById("updated").textContent = "Last updated " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + " (v4)";
+  document.getElementById("updated").textContent = "Last updated " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
 })();
 
 function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
@@ -676,10 +676,11 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     if (Notification.permission === "denied") {
       if (sub) {
         sub.style.color = "#ffb4ae";
-        sub.textContent = "Notifications are blocked in Chrome for this site. Tap the icon to the left of the address bar at the top, open Permissions, and turn on Notifications.";
+        sub.textContent = "Notifications are blocked in Chrome. Tap the icon to the left of the web address at the top, tap Permissions, and allow Notifications.";
       }
       return Promise.resolve();
     }
+    // Triggers Android's native system notification dialog when permission is "default"
     return Notification.requestPermission().then(function(permission) {
       if (ask) ask.hidden = true;
       dismissedThisLoad = true;
@@ -696,7 +697,13 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   function checkNoticeModal() {
     var ask = document.getElementById("noticeAsk");
     var installBox = document.getElementById("install");
-    if (!ask || dismissedThisLoad) return;
+    if (!ask || dismissedThisLoad || !("Notification" in window)) return;
+    if (Notification.permission === "granted") {
+      ask.hidden = true;
+      dismissedThisLoad = true;
+      updateAlertUI();
+      return;
+    }
     if (installBox && installBox.classList.contains("open")) {
       noticeTargetTime = Date.now() + 5000;
       return;
