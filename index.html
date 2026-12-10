@@ -210,7 +210,7 @@ main{padding:16px}
 .install-card .help{margin-top:16px;padding:12px;background:#1a2d52;border:1px solid #d7a727;border-radius:12px;color:#f4efe2;font-size:15px;line-height:1.45;text-align:left}
 .install-card .btn{margin-top:20px;height:60px;font-size:20px}
 .install-card .later{margin-top:12px;background:transparent;border:0;color:#c5c0b0;font-size:16px;padding:8px 16px;cursor:pointer}
-.notice-ask{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,11,24,.9)}
+.notice-ask{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,11,24,.9)}
 .notice-ask[hidden]{display:none !important}
 .notice-card{width:min(100%,460px);background:#121e38;border:3px solid #d7a727;border-radius:20px;padding:32px 20px}
 .notice-ask p{margin:0;text-align:center;font-size:32px;font-weight:800;line-height:1.2;color:#f4efe2}
@@ -248,29 +248,10 @@ main{padding:16px}
 <button type="button" id="quick-alerts-btn" class="btn">Turn On Alerts on This Phone</button>
 </div>
 
-<!-- Install instructions (hidden; replaced by modal popups) -->
 <div class="card setup" id="setup-card" hidden>
 <h2>Install Steward Line on This Phone</h2>
 <p class="setup-warn">Install the app to your Home Screen first. Once you open it from your Home Screen, you can turn on phone alerts.</p>
-
 <button type="button" id="card-install-btn" class="btn" style="margin-bottom:12px">Install Steward Line App</button>
-
-<div class="setup-sub">iPhone (Apple / Safari)</div>
-<ol class="steps">
-<li>Open this page in <strong>Safari</strong>.</li>
-<li>Tap the <strong>Share</strong> button at the bottom of the screen (square with an arrow pointing up).</li>
-<li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
-<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Turn On Alerts on This Phone</strong>.</li>
-</ol>
-
-<div class="setup-sub">Android (Chrome)</div>
-<ol class="steps">
-<li>Open this page in <strong>Chrome</strong>.</li>
-<li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
-<li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
-<li>Open <strong>Steward Line</strong> from your Home Screen and tap <strong>Turn On Alerts on This Phone</strong>.</li>
-</ol>
-
 <p class="tip" id="alerts-status"></p>
 </div>
 
@@ -331,11 +312,11 @@ main{padding:16px}
 </nav>
 </div>
 
-<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT (POPS UP 5 SECONDS AFTER PAGE LOAD / INSTALL PROMPT CLOSES) -->
+<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT -->
 <div class="notice-ask" id="noticeAsk" hidden>
 <div class="notice-card">
 <p>Allow notices on this phone?</p>
-<p class="sub">If you do not allow them, you will not get any updates.</p>
+<p class="sub" id="noticeSub">If you do not allow them, you will not get any updates.</p>
 <div class="row"><button class="yes" id="noticeYes" type="button">Allow</button><button class="no" id="noticeNo" type="button">Not now</button></div>
 </div>
 </div>
@@ -506,7 +487,6 @@ function renderAccounts() {
 acctInput.oninput = () => { if (acctInput.value.trim()) showAllAccts = false; renderAccounts(); };
 document.getElementById("show-all").onclick = () => { showAllAccts = true; acctInput.value = ""; renderAccounts(); };
 
-// Click-to-call helper for COD contacts
 function callLinks(text){
   const people = [
     ["Pete Kozelnik (848) 992-4670", "tel:+18489924670"],
@@ -538,7 +518,6 @@ function callLinks(text){
   return html;
 }
 
-// Render Driver's Rules + plastic rings photo + C O D's box at the bottom
 document.getElementById("rules-box").innerHTML = DATA.rules.map(r => {
   const photo = r.indexOf("Do not stack kegs") === 0
     ? '<img class="keg" src="plastic-rings.png" alt="Red plastic keg ring and a keg sitting on one" onerror="this.style.display=\'none\'">'
@@ -557,7 +536,6 @@ function isIOSDevice() {
          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
-// Messages Feed + Push Alerts (via ntfy.sh)
 const STORAGE_KEY = "steward_line_messages_v1";
 const NTFY_TOPIC = "steward-line-tom1623";
 const feedEl = document.getElementById("feed");
@@ -648,7 +626,8 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   var iosAsk = document.getElementById("iosInstallAsk");
   var iosGotIt = document.getElementById("iosInstallGotIt");
   var stream = null;
-  var noticeTimer = null;
+  var noticeTargetTime = 0;
+  var noticeInterval = null;
   var dismissedThisLoad = false;
 
   function startAlertStream() {
@@ -675,40 +654,68 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
         alertsStatus.textContent = "Alerts are turned ON for this phone.";
       }
       startAlertStream();
-    } else if (Notification.permission === "denied" && alertsStatus) {
-      alertsStatus.style.color = "#ff8b84";
-      alertsStatus.textContent = "Alerts are blocked in your phone's browser settings. Open Settings to allow notifications.";
     }
   }
   updateAlertUI();
 
   function turnOnNotices() {
     var ask = document.getElementById("noticeAsk");
-    if (!("Notification" in window)) { updateAlertUI(); return Promise.resolve(); }
-    return Notification.requestPermission().then(function(permission) {
+    var sub = document.getElementById("noticeSub");
+    if (!("Notification" in window)) {
       if (ask) ask.hidden = true;
       updateAlertUI();
-    }).catch(function(){});
+      return Promise.resolve();
+    }
+    if (Notification.permission === "denied") {
+      if (sub) {
+        sub.style.color = "#ffb4ae";
+        sub.textContent = "Notifications are currently blocked in Chrome for this site. Tap the icon to the left of the web address at the top, open Permissions, and turn on Notifications.";
+      }
+      return Promise.resolve();
+    }
+    return Notification.requestPermission().then(function(permission) {
+      if (ask) ask.hidden = true;
+      dismissedThisLoad = true;
+      updateAlertUI();
+    }).catch(function(){
+      if (ask) ask.hidden = true;
+    });
   }
 
   window.turnOnNotices = turnOnNotices;
   if (quickAlertsBtn) quickAlertsBtn.addEventListener("click", function(){ turnOnNotices(); });
 
-  function showNoticeModal() {
+  function checkNoticeModal() {
     var ask = document.getElementById("noticeAsk");
     var installBox = document.getElementById("install");
     if (!ask || !("Notification" in window)) return;
-    if (Notification.permission === "granted") { turnOnNotices(); return; }
-    if (Notification.permission !== "default" || dismissedThisLoad) return;
-    // If Android install modal is still visible on screen, re-check once it closes
-    if (installBox && installBox.classList.contains("open")) return;
-    ask.hidden = false;
+    if (Notification.permission === "granted") {
+      ask.hidden = true;
+      updateAlertUI();
+      return;
+    }
+    if (dismissedThisLoad) return;
+    // Wait until the install modal closes before showing the notification modal
+    if (installBox && installBox.classList.contains("open")) {
+      noticeTargetTime = Date.now() + 5000;
+      return;
+    }
+    if (noticeTargetTime > 0 && Date.now() >= noticeTargetTime) {
+      ask.hidden = false;
+      noticeTargetTime = 0;
+    }
   }
 
   function scheduleNoticeModal() {
-    if (noticeTimer) clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(showNoticeModal, 5000);
+    noticeTargetTime = Date.now() + 5000;
+    if (!noticeInterval) {
+      noticeInterval = setInterval(checkNoticeModal, 500);
+    }
   }
+
+  document.addEventListener("visibilitychange", function() {
+    if (!document.hidden) checkNoticeModal();
+  });
 
   document.getElementById("noticeYes").onclick = function(){ turnOnNotices(); };
   document.getElementById("noticeNo").onclick = function(){
@@ -765,7 +772,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
 
   function triggerInstall() {
     var deferred = window.__deferredInstallPrompt;
-    // Close our custom install modal and start the 5-second notice timer right away
+    // Close our custom install modal and start the 5-second notice countdown right away
     closeInstallAndScheduleNotices();
 
     if (deferred) {
@@ -778,9 +785,8 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
           syncSetupVisibility();
         }
       });
-    } else {
-      // If Chrome didn't supply native prompt (e.g., already installed on device), still run the 5s notice timer
-      if (installHelp) installHelp.hidden = false;
+    } else if (installHelp) {
+      installHelp.hidden = false;
     }
   }
 
