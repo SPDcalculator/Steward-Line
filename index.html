@@ -409,7 +409,7 @@ const DATA = {
 (function(){
   var d = new Date();
   var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  document.getElementById("updated").textContent = "Last updated " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+  document.getElementById("updated").textContent = "Last updated " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + " (v4)";
 })();
 
 function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
@@ -663,13 +663,20 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     var sub = document.getElementById("noticeSub");
     if (!("Notification" in window)) {
       if (ask) ask.hidden = true;
+      dismissedThisLoad = true;
+      updateAlertUI();
+      return Promise.resolve();
+    }
+    if (Notification.permission === "granted") {
+      if (ask) ask.hidden = true;
+      dismissedThisLoad = true;
       updateAlertUI();
       return Promise.resolve();
     }
     if (Notification.permission === "denied") {
       if (sub) {
         sub.style.color = "#ffb4ae";
-        sub.textContent = "Notifications are currently blocked in Chrome for this site. Tap the icon to the left of the web address at the top, open Permissions, and turn on Notifications.";
+        sub.textContent = "Notifications are blocked in Chrome for this site. Tap the icon to the left of the address bar at the top, open Permissions, and turn on Notifications.";
       }
       return Promise.resolve();
     }
@@ -679,6 +686,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
       updateAlertUI();
     }).catch(function(){
       if (ask) ask.hidden = true;
+      dismissedThisLoad = true;
     });
   }
 
@@ -688,14 +696,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   function checkNoticeModal() {
     var ask = document.getElementById("noticeAsk");
     var installBox = document.getElementById("install");
-    if (!ask || !("Notification" in window)) return;
-    if (Notification.permission === "granted") {
-      ask.hidden = true;
-      updateAlertUI();
-      return;
-    }
-    if (dismissedThisLoad) return;
-    // Wait until the install modal closes before showing the notification modal
+    if (!ask || dismissedThisLoad) return;
     if (installBox && installBox.classList.contains("open")) {
       noticeTargetTime = Date.now() + 5000;
       return;
@@ -709,7 +710,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   function scheduleNoticeModal() {
     noticeTargetTime = Date.now() + 5000;
     if (!noticeInterval) {
-      noticeInterval = setInterval(checkNoticeModal, 500);
+      noticeInterval = setInterval(checkNoticeModal, 400);
     }
   }
 
@@ -772,7 +773,6 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
 
   function triggerInstall() {
     var deferred = window.__deferredInstallPrompt;
-    // Close our custom install modal and start the 5-second notice countdown right away
     closeInstallAndScheduleNotices();
 
     if (deferred) {
