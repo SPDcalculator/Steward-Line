@@ -680,7 +680,6 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
       }
       return Promise.resolve();
     }
-    // Triggers Android's native system notification dialog when permission is "default"
     return Notification.requestPermission().then(function(permission) {
       if (ask) ask.hidden = true;
       dismissedThisLoad = true;
@@ -697,13 +696,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   function checkNoticeModal() {
     var ask = document.getElementById("noticeAsk");
     var installBox = document.getElementById("install");
-    if (!ask || dismissedThisLoad || !("Notification" in window)) return;
-    if (Notification.permission === "granted") {
-      ask.hidden = true;
-      dismissedThisLoad = true;
-      updateAlertUI();
-      return;
-    }
+    if (!ask || dismissedThisLoad) return;
     if (installBox && installBox.classList.contains("open")) {
       noticeTargetTime = Date.now() + 5000;
       return;
