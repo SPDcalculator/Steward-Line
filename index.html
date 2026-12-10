@@ -225,6 +225,9 @@ main{padding:16px}
 .notice-ask button{width:100%;height:68px;border-radius:14px;font-size:24px;font-weight:800;cursor:pointer}
 .notice-ask .yes{border:0;background:#d7a727;color:#102038}
 .notice-ask .no{border:2px solid #d7a727;background:transparent;color:#d7a727}
+.ios-steps{margin:18px 0 0;padding-left:22px;text-align:left;color:#f4efe2;font-size:16px;line-height:1.5}
+.ios-steps li{margin-bottom:8px}
+.ios-steps strong{color:#d7a727}
 @media (max-width: 400px){
   .top{flex-direction:column;align-items:stretch}
   .update{justify-content:center}
@@ -252,8 +255,8 @@ main{padding:16px}
 <button type="button" id="quick-alerts-btn" class="btn">Turn On Alerts on This Phone</button>
 </div>
 
-<!-- Install instructions (shown in browser before installing; no notification button here) -->
-<div class="card setup" id="setup-card">
+<!-- Install instructions (hidden; replaced by modal popups) -->
+<div class="card setup" id="setup-card" hidden>
 <h2>Install Steward Line on This Phone</h2>
 <p class="setup-warn">Install the app to your Home Screen first. Once you open it from your Home Screen, you can turn on phone alerts.</p>
 
@@ -335,12 +338,27 @@ main{padding:16px}
 </nav>
 </div>
 
-<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT (ONLY SHOWN WHEN OPENED AS INSTALLED APP) -->
+<!-- FULL-SCREEN NOTIFICATION PERMISSION PROMPT (POPS UP AFTER 5 SECONDS ON ANDROID & INSTALLED APPS) -->
 <div class="notice-ask" id="noticeAsk" hidden>
 <div class="notice-card">
 <p>Allow notices on this phone?</p>
 <p class="sub">If you do not allow them, you will not get any updates.</p>
 <div class="row"><button class="yes" id="noticeYes" type="button">Allow</button><button class="no" id="noticeNo" type="button">Not now</button></div>
+</div>
+</div>
+
+<!-- IPHONE SAFARI HOME SCREEN INSTALL INSTRUCTIONS MODAL -->
+<div class="notice-ask" id="iosInstallAsk" hidden>
+<div class="notice-card">
+<p>Install Steward Line</p>
+<p class="sub">To get phone alerts on iPhone, add this app to your Home Screen first:</p>
+<ol class="ios-steps">
+<li>Open this page in <strong>Safari</strong>.</li>
+<li>Tap the <strong>Share</strong> button at the bottom of your screen (square with arrow pointing up).</li>
+<li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+<li>Open <strong>Steward Line</strong> from your Home Screen to turn on alerts.</li>
+</ol>
+<div class="row"><button class="yes" id="iosInstallGotIt" type="button">Got It</button></div>
 </div>
 </div>
 
@@ -542,6 +560,12 @@ function isInstalledStandalone() {
          window.navigator.standalone === true;
 }
 
+// Helper: Check whether device is an iPhone / iPad
+function isIOSDevice() {
+  return (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) ||
+         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
 // Messages Feed + Push Alerts (via ntfy.sh - no backend server required)
 const STORAGE_KEY = "steward_line_messages_v1";
 const NTFY_TOPIC = "steward-line-tom1623";
@@ -614,7 +638,7 @@ document.getElementById("send-form").addEventListener("submit", async function(e
   switchTab("messages");
 });
 
-// Show Notification Button ONLY after installed and opened from Home Screen
+// Keep old static install card permanently hidden; show quick bar only if installed and permission not yet granted
 function syncSetupVisibility() {
   var standalone = isInstalledStandalone();
   var alertsGranted = ("Notification" in window) && Notification.permission === "granted";
@@ -622,24 +646,22 @@ function syncSetupVisibility() {
   var setupCard = document.getElementById("setup-card");
   var quickBar = document.getElementById("quick-alert-bar");
 
-  if (standalone) {
-    // Opened from Home Screen: hide install card and show Turn On Alerts button until granted
-    if (setupCard) setupCard.hidden = true;
-    if (quickBar) {
-      quickBar.hidden = alertsGranted || !("Notification" in window);
-    }
-  } else {
-    // Still in regular browser: show install instructions, hide notification button
-    if (setupCard) setupCard.hidden = true;
-    if (quickBar) quickBar.hidden = true;
+  if (setupCard) setupCard.hidden = true;
+  if (quickBar) {
+    quickBar.hidden = !standalone || alertsGranted || !("Notification" in window);
   }
 }
+
 var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0PDAA5-wVzv6Y7EdgKrgy6T-wySgs74";
-// Push Notifications Registration
+
+// Push Notifications & Device-Specific Modals (iOS Safari vs Android / Installed App)
 (function(){
   var quickAlertsBtn = document.getElementById("quick-alerts-btn");
   var alertsStatus = document.getElementById("alerts-status");
+  var iosAsk = document.getElementById("iosInstallAsk");
+  var iosGotIt = document.getElementById("iosInstallGotIt");
   var stream = null;
+  var noticeTimer = null;
 
   function startAlertStream() {
     if (stream || !("Notification" in window) || Notification.permission !== "granted") return;
@@ -684,14 +706,20 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   window.turnOnNotices = turnOnNotices;
   if (quickAlertsBtn) quickAlertsBtn.addEventListener("click", function(){ turnOnNotices(); });
 
-  function maybeAsk() {
+  function showNoticeModal() {
     var ask = document.getElementById("noticeAsk");
-    // Only prompt for notifications when opened from Home Screen after installation
-    if (!isInstalledStandalone()) return;
+    var installBox = document.getElementById("install");
     if (!ask || !("Notification" in window)) return;
     if (Notification.permission === "granted") { turnOnNotices(); return; }
     if (Notification.permission !== "default" || sessionStorage.getItem("aa-notice-hide")) return;
+    // Wait if Android install prompt is still open on screen
+    if (installBox && installBox.classList.contains("open")) return;
     ask.hidden = false;
+  }
+
+  function scheduleNoticeModal() {
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(showNoticeModal, 5000);
   }
 
   document.getElementById("noticeYes").onclick = function(){ turnOnNotices(); };
@@ -699,8 +727,26 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     sessionStorage.setItem("aa-notice-hide", "1");
     document.getElementById("noticeAsk").hidden = true;
   };
-  window.aaMaybeAsk = maybeAsk;
-  setTimeout(maybeAsk, 1200);
+  if (iosGotIt) {
+    iosGotIt.onclick = function(){
+      sessionStorage.setItem("aa-ios-install-hide", "1");
+      if (iosAsk) iosAsk.hidden = true;
+    };
+  }
+
+  window.aaScheduleNoticeModal = scheduleNoticeModal;
+
+  // Decide device onboarding flow on load
+  if (isIOSDevice() && !isInstalledStandalone()) {
+    // iPhone in regular browser: show Home Screen installation instructions modal
+    if (iosAsk && !sessionStorage.getItem("aa-ios-install-hide")) {
+      iosAsk.hidden = false;
+    }
+  } else {
+    // Android (browser or installed) OR iPhone opened from Home Screen:
+    // Pop up the Allow Notices modal after 5 seconds
+    scheduleNoticeModal();
+  }
 })();
 
 // Android Install Popup
@@ -715,7 +761,7 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
   syncSetupVisibility();
 
   if (standalone) {
-    cardInstallBtn.hidden = true;
+    if (cardInstallBtn) cardInstallBtn.hidden = true;
     return;
   }
 
@@ -727,8 +773,9 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     localStorage.setItem("steward_line_installed", "1");
     window.__deferredInstallPrompt = null;
     box.classList.remove("open");
-    cardInstallBtn.hidden = true;
+    if (cardInstallBtn) cardInstallBtn.hidden = true;
     syncSetupVisibility();
+    if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
   });
 
   function triggerInstall() {
@@ -740,8 +787,9 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
         if (choice.outcome === "accepted") {
           localStorage.setItem("steward_line_installed", "1");
           box.classList.remove("open");
-          cardInstallBtn.hidden = true;
+          if (cardInstallBtn) cardInstallBtn.hidden = true;
           syncSetupVisibility();
+          if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
         }
       });
       return;
@@ -751,20 +799,24 @@ var vapidPublicKey = "BLG4BWdBt_0b179gXphNAWV2Hda_nGfY1yLvR7NV7Yarp0Kpc1QjWqAM0P
     installBtn.textContent = "Got It";
     installBtn.onclick = function() {
       box.classList.remove("open");
+      if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
     };
   }
 
   installBtn.addEventListener("click", triggerInstall);
-  cardInstallBtn.addEventListener("click", function(){
-    installHelp.hidden = true;
-    installBtn.textContent = "Accept";
-    installBtn.onclick = triggerInstall;
-    box.classList.add("open");
-  });
+  if (cardInstallBtn) {
+    cardInstallBtn.addEventListener("click", function(){
+      installHelp.hidden = true;
+      installBtn.textContent = "Accept";
+      installBtn.onclick = triggerInstall;
+      box.classList.add("open");
+    });
+  }
 
   document.getElementById("installLater").addEventListener("click", function(){
     sessionStorage.setItem("aa-install-hide", "1");
     box.classList.remove("open");
+    if (window.aaScheduleNoticeModal) window.aaScheduleNoticeModal();
   });
 })();
 </script>
